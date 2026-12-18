@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --color-ink-950: #0f0d0b;
+  --color-ink-900: #17130f;
+  --color-ink-800: #211b16;
+  --color-ink-700: #2e261f;
+  --color-ink-600: #4a3f35;
+  --color-cream: #f4ede2;
+  --color-muted: #a89a8a;
+  --color-gold: #c8a96a;
+  --color-chili: #e2553f;
+  --color-veg: #2e9e4f;
+  --color-nonveg: #c0392b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-ink-950);
+  color: var(--color-cream);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+.scroll-y {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.scroll-y::-webkit-scrollbar,
+.scroll-x::-webkit-scrollbar {
+  display: none;
+}
+.scroll-x {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
