@@ -18,7 +18,7 @@ const run = (patch: Partial<typeof EMPTY_FILTERS>) => filterItems(menu.items, me
 
 describe('menu filters', () => {
   it('shows everything with no filters', () => {
-    expect(run({})).toHaveLength(20)
+    expect(run({})).toHaveLength(21)
     expect(isFiltering(EMPTY_FILTERS)).toBe(false)
   })
 
@@ -28,11 +28,11 @@ describe('menu filters', () => {
     expect(veg).not.toContain('itm-butter-chicken')
     const nonVeg = run({ diet: 'non_veg' })
     expect(nonVeg.sort()).toEqual(['itm-butter-chicken', 'itm-chicken-biryani', 'itm-chicken-tikka', 'itm-rogan-josh', 'itm-tandoori-prawns'])
-    expect(veg.length + nonVeg.length).toBe(20)
+    expect(veg.length + nonVeg.length).toBe(21)
   })
 
   it('bestsellers and mild', () => {
-    expect(run({ bestsellerOnly: true })).toHaveLength(8)
+    expect(run({ bestsellerOnly: true })).toHaveLength(9)
     expect(run({ mildOnly: true })).not.toContain('itm-rogan-josh')
     expect(run({ diet: 'non_veg', mildOnly: true })).toEqual(['itm-butter-chicken'])
   })
@@ -44,6 +44,8 @@ describe('menu filters', () => {
     expect(run({ query: 'desserts' })).toHaveLength(3) // category name
     expect(run({ query: 'tikka chicken' })).toEqual(['itm-chicken-tikka'])
     expect(run({ query: 'pizza' })).toEqual([])
+    expect(run({ query: 'dosa' })).toEqual(['itm-masala-dosa'])
+    expect(run({ query: 'डोसा' })).toEqual(['itm-masala-dosa'])
   })
 
   it('groups by category in menu order and drops empty ones', () => {

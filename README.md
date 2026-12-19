@@ -9,8 +9,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 |---|---|---|
 | 1. Foundation | Project, SQLite + migrations, local storage, demo menu, offline lock, APK build | ✅ Done |
 | 2. Customer UI | Welcome screen, category sidebar, search + filters, item detail with next/previous, idle reset, EN/HI | ✅ Done |
-| 3. 3D viewer | GLB/GLTF viewer, gestures, memory management | Next |
-| 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | — |
+| 3. 3D viewer | GLB/GLTF viewer, touch rotate + pinch zoom, auto-rotate, entrance motion, rising steam, model cache, memory release | ✅ Done |
+| 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | Next |
 | 5. Import/export | ZIP menu packages, USB, backups, restore | — |
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | — |
 | 7. Release | Performance, signed APK, owner guide | — |
@@ -68,13 +68,36 @@ npm run test:offline   # production build in Chromium with every external reques
 npm run apk:debug      # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## 3D viewer
+
+- Plain Three.js, loaded as a separate chunk only when a customer first taps **View in 3D**.
+- Touch: drag to turn, pinch to zoom (no panning, never below the table). The turntable
+  pauses while touched and resumes 3 s later. Arrows (or swiping the info bar) move between dishes.
+- Motion: the camera glides in and the dish settles onto the table when it appears.
+- **Steam:** each dish has a steam level (`modelConfig.steam`: 0 off, 1 light, 2 medium, 3 strong).
+  In 3D it is a small particle system with a soft shader (one draw call); on photos it is a light
+  CSS effect. Budget tablets get fewer particles, and reduced-motion devices get none.
+- Studio lighting is generated in code (no HDR file). Draco and Meshopt decoders are bundled.
+- Memory: the last 3 models stay parsed in RAM (up to ~80 MB); closing the viewer frees the WebGL
+  context, and the automated test opens/closes it 15 times and checks that every engine is freed.
+
+**Real 3D food models.** The demo models are built in code (`tools/gen-demo-models.mjs`) to show
+the viewer. For real dishes, scan each plate with a photogrammetry app (e.g. Polycam, RealityScan,
+or Luma on a phone), export GLB, then shrink it on a PC:
+
+```bash
+npx @gltf-transform/cli optimize dish.glb dish-small.glb --texture-compress webp --texture-size 1024
+```
+
+Aim for under 50k triangles, 1024 px textures and a GLB under 8 MB per dish.
+
 ## Older tablets
 
 Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build targets Chrome 90,
 and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
 never gets updated still render correctly.
 
-## Tablet checklist (Phases 1–2)
+## Tablet checklist (Phases 1–3)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
@@ -85,3 +108,6 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
 5. Open a dish → photo, price, spice, time, ingredients, allergens. Swipe the right side or use ‹ › to move between dishes.
 6. Leave the tablet untouched for 90 seconds → it returns to the welcome screen in English.
 7. Rotate the tablet → stays in landscape. Restart the tablet → the menu is still there.
+8. Open **Masala Dosa** → steam rises over the photo. Tap **View in 3D** → the dish glides in,
+   turns slowly, steam rises. Drag to turn, pinch to zoom, ‹ › for the next 3D dish.
+9. Open and close 3D many times → the app stays smooth (memory is released each time).

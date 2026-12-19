@@ -5,6 +5,8 @@ import { formatPrice } from '../lib/util'
 import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { DietMark } from './DietMark'
+import { SteamOverlay } from './SteamOverlay'
+import { hasWebGL } from '../viewer/device'
 
 /**
  * Full-screen item detail: photos on the left, everything about the dish on the right.
@@ -13,7 +15,7 @@ import { DietMark } from './DietMark'
  */
 export function ItemDetail() {
   const { menu, settings, lang } = useApp()
-  const { openItemId, browseList, closeItem, step } = useCustomer()
+  const { openItemId, browseList, closeItem, step, openViewer, viewerItemId } = useCustomer()
   const [photo, setPhoto] = useState(0)
   const photosRef = useRef<HTMLDivElement>(null)
   const infoRef = useRef<HTMLDivElement>(null)
@@ -29,6 +31,7 @@ export function ItemDetail() {
   }, [openItemId])
 
   useEffect(() => {
+    if (viewerItemId) return // the 3D viewer handles keys while it is open
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeItem()
       if (e.key === 'ArrowRight') step(1)
@@ -36,7 +39,7 @@ export function ItemDetail() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [closeItem, step])
+  }, [closeItem, step, viewerItemId])
 
   if (!menu || !settings || !item) return null
   const r = menu.restaurant
@@ -81,6 +84,7 @@ export function ItemDetail() {
               <img key={src} src={src} alt="" decoding="async" className="h-full w-full shrink-0 snap-center object-cover" />
             ))}
           </div>
+          {(item.modelConfig.steam ?? 0) > 0 && <SteamOverlay level={item.modelConfig.steam ?? 1} />}
           {photos.length > 1 && (
             <div className="absolute bottom-5 left-0 right-0 flex justify-center gap-2">
               {photos.map((src, k) => (
@@ -171,8 +175,12 @@ export function ItemDetail() {
           </div>
 
           <div className="flex items-center gap-3 border-t border-ink-700 px-9 py-5">
-            {item.modelAssetId && (
-              <button className="rounded-full px-7 py-3.5 text-base font-semibold text-ink-950" style={{ background: r.primaryColor }} data-testid="view-3d">
+            {item.modelAssetId && hasWebGL() && (
+              <button
+                onClick={() => openViewer(item.id)}
+                className="rounded-full px-7 py-3.5 text-base font-semibold text-ink-950" style={{ background: r.primaryColor }}
+                data-testid="view-3d"
+              >
                 {t(lang, 'view3d')}
               </button>
             )}

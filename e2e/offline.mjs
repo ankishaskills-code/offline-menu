@@ -23,7 +23,8 @@ const server = createServer(async (req, res) => {
 const base = `http://127.0.0.1:${server.address().port}`
 
 const fail = (msg) => { console.error('FAIL:', msg); process.exitCode = 1 }
-const browser = await chromium.launch()
+// Software WebGL (SwiftShader) so the 3D viewer renders without a GPU
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true })
 const external = []
 await ctx.route('**/*', (route) => {
@@ -47,8 +48,8 @@ await page.screenshot({ path: join(outDir, 'welcome.png'), animations: 'disabled
 await page.getByTestId('welcome').click()
 await page.getByTestId('home').waitFor()
 const cards = await page.getByTestId('item-card').count()
-if (cards !== 20) fail(`expected 20 dishes, got ${cards}`)
-if ((await page.getByTestId('section').count()) !== 6) fail('expected 6 category sections')
+if (cards !== 21) fail(`expected 21 dishes, got ${cards}`)
+if ((await page.getByTestId('section').count()) !== 7) fail('expected 7 category sections')
 await page.screenshot({ path: join(outDir, 'menu-en.png'), animations: 'disabled' })
 
 // Category jump
@@ -58,10 +59,10 @@ await page.locator('[data-cat="cat-desserts"]').waitFor()
 // Filters
 await page.getByTestId('filter-veg').click()
 let n = await page.getByTestId('item-card').count()
-if (n !== 15) fail(`veg filter: expected 15, got ${n}`)
+if (n !== 16) fail(`veg filter: expected 16, got ${n}`)
 await page.getByTestId('filter-bestseller').click()
 n = await page.getByTestId('item-card').count()
-if (n !== 5) fail(`veg + bestseller: expected 5, got ${n}`)
+if (n !== 6) fail(`veg + bestseller: expected 6, got ${n}`)
 await page.getByTestId('clear-filters').click()
 await page.getByTestId('search').fill('paneer')
 n = await page.getByTestId('item-card').count()
@@ -85,24 +86,73 @@ if ((await page.getByTestId('detail-name').textContent()) !== 'Fresh Lime Soda')
 await page.getByTestId('detail-close').click()
 await page.getByTestId('item-detail').waitFor({ state: 'detached' })
 
+// 3D viewer: Masala Dosa with steam
+await page.getByTestId('search').fill('dosa')
+await page.getByTestId('item-card').first().click()
+await page.getByTestId('steam-overlay').waitFor()
+await page.waitForTimeout(1500)
+await page.screenshot({ path: join(outDir, 'detail-dosa-steam.png') })
+await page.getByTestId('view-3d').click()
+await page.locator('[data-testid="viewer"][data-state="ready"]').waitFor({ timeout: 30000 })
+await page.waitForTimeout(2500) // entrance motion + steam building up
+await page.screenshot({ path: join(outDir, 'viewer-dosa.png') })
+if ((await page.getByTestId('viewer-name').textContent()) !== 'Masala Dosa') fail('3D viewer shows wrong dish')
+const stats = await page.evaluate(() => window.__viewer.stats())
+if (stats.triangles < 10000) fail(`3D model not rendered (triangles: ${stats.triangles})`)
+// Rotate by dragging and zoom with the wheel (pinch on the tablet)
+const box = await page.getByTestId('viewer-canvas').boundingBox()
+await page.mouse.move(box.width / 2, box.height / 2)
+await page.mouse.down()
+await page.mouse.move(box.width / 2 + 250, box.height / 2 - 40, { steps: 12 })
+await page.mouse.up()
+await page.mouse.wheel(0, -400)
+await page.waitForTimeout(800)
+await page.screenshot({ path: join(outDir, 'viewer-dosa-rotated.png') })
+// Next / previous dish with a model
+await page.getByTestId('viewer-next').click()
+await page.locator('[data-testid="viewer"][data-state="ready"]').waitFor({ timeout: 30000 })
+const nextName = await page.getByTestId('viewer-name').textContent()
+if (nextName === 'Masala Dosa') fail('viewer next did not change dish')
+await page.waitForTimeout(2500)
+await page.screenshot({ path: join(outDir, 'viewer-next.png') })
+await page.getByTestId('viewer-close').click()
+await page.getByTestId('viewer').waitFor({ state: 'detached' })
+if ((await page.getByTestId('detail-name').textContent()) !== nextName) fail('closing 3D should land on the same dish in the detail view')
+if ((await page.evaluate(() => window.__viewer.live())) !== 0) fail('3D engine not freed after closing')
+
+// Memory: open and close the viewer repeatedly; every engine must be freed
+for (let k = 0; k < 15; k++) {
+  await page.getByTestId('view-3d').click()
+  await page.locator('[data-testid="viewer"][data-state="ready"]').waitFor({ timeout: 30000 })
+  await page.getByTestId('viewer-close').click()
+  await page.getByTestId('viewer').waitFor({ state: 'detached' })
+}
+const live = await page.evaluate(() => window.__viewer.live())
+if (live !== 0) fail(`${live} 3D engines still alive after 15 open/close cycles`)
+await page.getByTestId('detail-close').click()
+await page.getByTestId('search').fill('')
+
 // Hindi
 await page.getByTestId('lang-hi').click()
 await page.getByText('पनीर टिक्का').first().waitFor()
 await page.screenshot({ path: join(outDir, 'menu-hi.png'), animations: 'disabled' })
 await page.getByTestId('item-card').nth(4).click()
 await page.screenshot({ path: join(outDir, 'detail-hi.png'), animations: 'disabled' })
+await page.getByTestId('view-3d').click()
+await page.locator('[data-testid="viewer"][data-state="ready"]').waitFor({ timeout: 30000 })
 
 // Left idle for 90 s → back to the welcome screen, filters and language reset
 await page.clock.fastForward(95_000)
 await page.getByTestId('welcome').waitFor({ timeout: 5000 })
 if (await page.getByTestId('item-detail').count()) fail('detail still open after idle reset')
+if (await page.getByTestId('viewer').count()) fail('3D viewer still open after idle reset')
 if (!(await page.getByText('Welcome').count())) fail('language did not reset to English after idle')
 
 // Restart: reload the page, data must still be there (IndexedDB in the browser, SQLite file on the tablet)
 await page.reload()
 await page.getByTestId('welcome').click()
 await page.getByTestId('home').waitFor()
-if ((await page.getByTestId('item-card').count()) !== 20) fail('menu missing after restart')
+if ((await page.getByTestId('item-card').count()) !== 21) fail('menu missing after restart')
 
 // Images must all have loaded from local files
 const broken = await page.$$eval('img', (imgs) => imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src))
@@ -110,6 +160,6 @@ if (broken.length) fail(`broken images: ${broken.join(', ')}`)
 
 if (external.length) fail(`app tried to reach the internet: ${external.join(', ')}`)
 if (errors.length) fail(`console errors: ${errors.join(' | ')}`)
-console.log(process.exitCode ? 'Offline test FAILED' : `Offline test passed: ${cards} dishes, 0 external requests, survives reload`)
+console.log(process.exitCode ? 'Offline test FAILED' : `Offline test passed: ${cards} dishes, 3D viewer + steam, 15 open/close cycles freed, 0 external requests, survives reload`)
 await browser.close()
 server.close()

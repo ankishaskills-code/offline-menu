@@ -54,6 +54,8 @@ export interface ModelConfig {
   yOffset?: number
   cameraDistance?: number
   rotationY?: number
+  /** Rising steam: 0 off, 1 light, 2 medium, 3 strong */
+  steam?: 0 | 1 | 2 | 3
 }
 
 export interface MenuItem {

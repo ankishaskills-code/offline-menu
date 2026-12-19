@@ -13,6 +13,7 @@ const dishes = {
   'hara-bhara': ['#3e6b2a', '#6f9a3b', '#c9e08a', '#f2c14e', 'patties'],
   'chicken-tikka': ['#a63a17', '#d46a2c', '#f5b66b', '#4d8b31', 'cubes'],
   'tandoori-prawns': ['#c2451a', '#f08a3c', '#ffd6a5', '#4d8b31', 'prawns'],
+  'masala-dosa': ['#b5701f', '#e6a845', '#f7d27a', '#3f8f3a', 'dosa'],
   'butter-chicken': ['#b5461d', '#e07b39', '#fbe0c0', '#3f8f3a', 'curry'],
   'dal-makhani': ['#4a2314', '#7a3e22', '#f3e3cf', '#3f8f3a', 'curry'],
   'palak-paneer': ['#2f5a1e', '#4f8a2d', '#fbf3df', '#e9e1c8', 'curry'],
@@ -79,6 +80,16 @@ function food(style, [base, mid, hi, garnish], r) {
       g.push(`<path d="M220 420 C220 250 560 200 590 360 C620 520 260 600 220 420Z" fill="${mid}" stroke="${base}" stroke-width="10"/>`)
       if (style === 'spiral') for (let k = 1; k < 6; k++) g.push(`<circle cx="405" cy="400" r="${k * 28}" fill="none" stroke="${base}" stroke-width="6" opacity=".55"/>`)
       scatter(26, 150, (x, y) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="9" fill="${garnish}" opacity=".55"/>`)
+      break
+    case 'dosa':
+      // Long golden roll across the plate with sambar and chutney bowls behind
+      g.push(`<circle cx="300" cy="250" r="62" fill="#c9ccd1"/><circle cx="300" cy="250" r="50" fill="#c25f1c"/>`)
+      g.push(`<circle cx="430" cy="225" r="52" fill="#c9ccd1"/><circle cx="430" cy="225" r="41" fill="#f3efe2"/>`)
+      g.push(`<circle cx="545" cy="255" r="46" fill="#c9ccd1"/><circle cx="545" cy="255" r="35" fill="#c7351c"/>`)
+      g.push(`<g transform="rotate(-12 400 440)"><rect x="150" y="395" width="500" height="96" rx="48" fill="${base}"/><rect x="160" y="402" width="480" height="62" rx="31" fill="${mid}"/><rect x="190" y="410" width="420" height="18" rx="9" fill="${hi}" opacity=".7"/></g>`)
+      scatter(40, 180, (x, y) => `<circle cx="${x}" cy="${y + 40}" r="${2 + r() * 4}" fill="#7a3f10" opacity=".35"/>`)
+      g.push(`<circle cx="160" cy="470" r="34" fill="#f2c14e"/><circle cx="640" cy="365" r="30" fill="#f2c14e"/>`)
+      garnishLeaves(8, 200)
       break
     case 'rice':
       g.push(`<circle cx="400" cy="400" r="200" fill="${mid}"/>`)

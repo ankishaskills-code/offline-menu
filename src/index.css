@@ -54,3 +54,39 @@ html[lang='hi'] .tracking-wide,
 html[lang='hi'] .tracking-tight {
   letter-spacing: 0;
 }
+
+/* Steam over hot dish photos */
+.steam-wisp {
+  position: absolute;
+  bottom: 0;
+  width: 26%;
+  aspect-ratio: 1 / 1.6;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 252, 245, 0.55) 0%, rgba(255, 252, 245, 0.18) 40%, rgba(255, 252, 245, 0) 70%);
+  animation-name: steam-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+@keyframes steam-rise {
+  0% {
+    transform: translate3d(-50%, 0, 0) scale(0.5) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  60% {
+    transform: translate3d(-35%, -110%, 0) scale(1.1) rotate(8deg);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(-60%, -220%, 0) scale(1.6) rotate(-6deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steam {
+    display: none;
+  }
+}

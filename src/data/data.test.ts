@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import { Database } from './database'
 import { createSqlJsDriver } from './drivers/sqljsDriver'
-import { prepareDatabase } from './db'
+import { markMenuCustom, prepareDatabase } from './db'
 import { loadMenu } from './repos/menuRepo'
 import { DEFAULT_SETTINGS, loadSettings, saveSetting } from './settings'
 import { bundledAssetResolver, replaceMenu } from './menuData'
@@ -23,8 +23,8 @@ describe('database setup', () => {
     await prepareDatabase(db)
     const menu = await loadMenu(db)
     expect(menu?.restaurant.name).toBe('The Saffron Table')
-    expect(menu?.categories).toHaveLength(6)
-    expect(menu?.items).toHaveLength(20)
+    expect(menu?.categories).toHaveLength(7)
+    expect(menu?.items).toHaveLength(21)
     expect(menu?.allergens).toHaveLength(14)
     const paneer = menu!.items.find((i) => i.id === 'itm-paneer-tikka')!
     expect(paneer.priceMinor).toBe(32900)
@@ -41,7 +41,7 @@ describe('database setup', () => {
     await prepareDatabase(db)
     const menu = await loadMenu(db)
     expect(menu?.restaurant.name).toBe('My Place')
-    expect(menu?.items).toHaveLength(20)
+    expect(menu?.items).toHaveLength(21)
   })
 
   it('survives a restart (data is persisted and reloaded)', async () => {
@@ -53,7 +53,50 @@ describe('database setup', () => {
     const second = await freshDb(bytes)
     await prepareDatabase(second.db)
     expect((await loadSettings(second.db))['ordering.enabled']).toBe(true)
-    expect((await loadMenu(second.db))?.items).toHaveLength(20)
+    expect((await loadMenu(second.db))?.items).toHaveLength(21)
+  })
+})
+
+describe('demo menu upgrades', () => {
+  it('replaces an older demo menu with the new one, keeping settings', async () => {
+    const { db } = await freshDb()
+    await prepareDatabase(db)
+    await saveSetting(db, 'ordering.enabled', true)
+    // Simulate a Phase 1/2 install: old demo, no version flag
+    await db.transaction(async (tx) => {
+      await tx.run("DELETE FROM settings WHERE key = 'demo.version'")
+      await tx.run("DELETE FROM items WHERE id = 'itm-masala-dosa'")
+    })
+    await prepareDatabase(db)
+    const menu = await loadMenu(db)
+    expect(menu?.items.find((i) => i.id === 'itm-masala-dosa')?.modelConfig.steam).toBe(2)
+    expect((await loadSettings(db))['ordering.enabled']).toBe(true)
+  })
+
+  it("never touches a restaurant's own menu", async () => {
+    const { db } = await freshDb()
+    await prepareDatabase(db)
+    await db.transaction((tx) => tx.run("UPDATE restaurant SET name = 'Annapurna'"))
+    await markMenuCustom(db)
+    await db.transaction((tx) => tx.run("UPDATE settings SET value = '1' WHERE key = 'demo.version' AND value <> '\"custom\"'"))
+    await prepareDatabase(db)
+    expect((await loadMenu(db))?.restaurant.name).toBe('Annapurna')
+  })
+
+  it('demo dishes with 3D models point to bundled GLB files', async () => {
+    const { db } = await freshDb()
+    await prepareDatabase(db)
+    const menu = (await loadMenu(db))!
+    const withModels = menu.items.filter((i) => i.modelAssetId)
+    expect(withModels.map((i) => i.id).sort()).toEqual(
+      ['itm-butter-chicken', 'itm-chicken-biryani', 'itm-gulab-jamun', 'itm-masala-chai', 'itm-masala-dosa', 'itm-paneer-tikka'].sort(),
+    )
+    for (const i of withModels) {
+      const a = menu.assets[i.modelAssetId!]
+      expect(a.kind).toBe('model')
+      expect(a.mime).toBe('model/gltf-binary')
+      expect(a.relPath).toMatch(/^demo\/models\/.+\.glb$/)
+    }
   })
 })
 
@@ -92,7 +135,7 @@ describe('menu writes are safe', () => {
     await prepareDatabase(db)
     const bad = { ...DEMO_MENU, items: [...DEMO_MENU.items, { ...DEMO_MENU.items[0], id: 'x1', categoryId: 'missing' }] }
     await expect(db.transaction((tx) => replaceMenu(tx, bad, bundledAssetResolver))).rejects.toThrow(/missing category/)
-    expect((await loadMenu(db))?.items).toHaveLength(20)
+    expect((await loadMenu(db))?.items).toHaveLength(21)
   })
 
   it('rejects duplicate ids, negative prices and unknown allergens', async () => {
@@ -121,9 +164,9 @@ describe('menu writes are safe', () => {
     })
     const customer = await loadMenu(db)
     expect(customer?.categories.map((c) => c.id)).not.toContain('cat-drinks')
-    expect(customer?.items).toHaveLength(16)
+    expect(customer?.items).toHaveLength(17)
     const admin = await loadMenu(db, { includeHidden: true })
-    expect(admin?.items).toHaveLength(20)
+    expect(admin?.items).toHaveLength(21)
   })
 })
 

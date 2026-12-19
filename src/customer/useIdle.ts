@@ -6,7 +6,9 @@ import { useEffect, useRef } from 'react'
  */
 export function useIdle(seconds: number, onIdle: () => void, enabled = true) {
   const cb = useRef(onIdle)
-  cb.current = onIdle
+  useEffect(() => {
+    cb.current = onIdle
+  }, [onIdle])
 
   useEffect(() => {
     if (!enabled) return
