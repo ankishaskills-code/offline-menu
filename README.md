@@ -10,8 +10,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 1. Foundation | Project, SQLite + migrations, local storage, demo menu, offline lock, APK build | ✅ Done |
 | 2. Customer UI | Welcome screen, category sidebar, search + filters, item detail with next/previous, idle reset, EN/HI | ✅ Done |
 | 3. 3D viewer | GLB/GLTF viewer, touch rotate + pinch zoom, auto-rotate, entrance motion, rising steam, model cache, memory release | ✅ Done |
-| 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | Next |
-| 5. Import/export | ZIP menu packages, USB, backups, restore | — |
+| 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | ✅ Done |
+| 5. Import/export | ZIP menu packages, USB, backups, restore | Next |
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | — |
 | 7. Release | Performance, signed APK, owner guide | — |
 
@@ -37,10 +37,11 @@ src/
     repos/         queries
     seed/          demo menu bundled in the APK
   customer/        customer screens
+  admin/           Admin panel (loaded only after the PIN), photo + 3D model import
   i18n/            English + Hindi interface text
   store/           app state (zustand)
 tools/             demo image generator
-e2e/               offline browser test
+e2e/               offline browser tests (customer menu, Admin panel)
 android/           Capacitor Android project
 ```
 
@@ -62,6 +63,10 @@ npm test               # unit tests (database, settings, validation)
 
 ```bash
 npm run test:offline   # production build in Chromium with every external request blocked
+```
+
+```bash
+npm run test:admin     # Admin flow: PIN, add dish with photo + 3D, preview, lock
 ```
 
 ```bash
@@ -91,13 +96,27 @@ npx @gltf-transform/cli optimize dish.glb dish-small.glb --texture-compress webp
 
 Aim for under 50k triangles, 1024 px textures and a GLB under 8 MB per dish.
 
+## Admin panel
+
+- **Open it:** hold the restaurant logo (top-left of the menu, or on the welcome screen) for 3 seconds.
+- **First time:** choose a 4–8 digit PIN. A **recovery code** is shown once: write it down.
+  Forgot the PIN? "Forgot PIN?" → recovery code → new PIN.
+- The PIN is never stored, only a salted PBKDF2 hash. 5 wrong tries lock the PIN pad for 5 minutes.
+- Admin locks itself after 5 minutes without a touch; a preview locks when the menu goes idle.
+- **Dishes:** add, edit, reorder, delete; Sold out / Hidden with one tap; up to 6 photos
+  (shrunk to 1600 px plus a 640 px card copy); a .glb 3D model (checked and test-loaded first,
+  with a warning above 10 MB or 100,000 triangles); steam level; ingredients; allergens; Hindi.
+- **Categories, Branding** (logo, cover, colours, currency, welcome text) and **Settings**
+  (ordering switcher, languages, idle time, 3D rotation, tablet role, Change PIN).
+- Once anything is edited, the demo menu is never installed over the restaurant's menu again.
+
 ## Older tablets
 
 Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build targets Chrome 90,
 and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
 never gets updated still render correctly.
 
-## Tablet checklist (Phases 1–3)
+## Tablet checklist (Phases 1–4)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
@@ -111,3 +130,7 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
 8. Open **Masala Dosa** → steam rises over the photo. Tap **View in 3D** → the dish glides in,
    turns slowly, steam rises. Drag to turn, pinch to zoom, ‹ › for the next 3D dish.
 9. Open and close 3D many times → the app stays smooth (memory is released each time).
+10. Hold the logo 3 seconds → set a PIN → note the recovery code → Admin opens.
+11. **Add dish** → name, price, a photo from the gallery, steam → Save. **Preview menu** → it is there.
+12. Tap **In stock** on a dish → **Sold out**; the menu shows "Not available today".
+13. **Lock & exit** → hold the logo again → a wrong PIN says how many tries are left.

@@ -11,6 +11,15 @@ interface AppState {
   menu: Menu | null
   settings: Settings | null
   lang: Lang
+  /** customer = the menu; admin = Admin panel (after PIN); preview = menu opened from Admin */
+  mode: 'customer' | 'admin' | 'preview'
+  pinOpen: boolean
+  openPin(): void
+  closePin(): void
+  enterAdmin(): void
+  lockAdmin(): void
+  startPreview(): void
+  endPreview(): void
   boot(): Promise<void>
   reloadMenu(): Promise<void>
   setLang(lang: Lang): void
@@ -22,6 +31,14 @@ export const useApp = create<AppState>((set, get) => ({
   menu: null,
   settings: null,
   lang: 'en',
+  mode: 'customer',
+  pinOpen: false,
+  openPin: () => set({ pinOpen: true }),
+  closePin: () => set({ pinOpen: false }),
+  enterAdmin: () => set({ pinOpen: false, mode: 'admin' }),
+  lockAdmin: () => set({ mode: 'customer', pinOpen: false }),
+  startPreview: () => set({ mode: 'preview' }),
+  endPreview: () => set({ mode: 'admin' }),
 
   async boot() {
     set({ status: 'booting', error: null })

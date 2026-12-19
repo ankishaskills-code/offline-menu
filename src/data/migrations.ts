@@ -187,6 +187,12 @@ INSERT INTO allergens (id, name, icon, i18n, sort_order) VALUES
  ('molluscs','Molluscs','🐚','{"hi":{"name":"मोलस्क"}}',14);
 `,
   },
+  {
+    version: 2,
+    name: 'photo thumbnails',
+    // Each full-size photo points to a smaller copy used on menu cards
+    sql: `ALTER TABLE assets ADD COLUMN thumb_asset_id TEXT;`,
+  },
 ]
 
 /** Applies every migration newer than the database's current version. */

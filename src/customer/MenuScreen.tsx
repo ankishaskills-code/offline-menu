@@ -5,13 +5,15 @@ import { filterItems, groupByCategory, isFiltering, type DietFilter } from '../l
 import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { ItemCard } from './ItemCard'
+import { useLongPress } from './useLongPress'
 
 /**
  * Landscape menu: category sidebar on the left, all dishes grouped by category on the right.
  * Tapping a category scrolls to it; scrolling highlights the category in view.
  */
 export function MenuScreen() {
-  const { menu, settings, lang, setLang } = useApp()
+  const { menu, settings, lang, setLang, openPin } = useApp()
+  const adminPress = useLongPress(openPin)
   const { filters, setFilters, clearFilters, openItem, resetCount } = useCustomer()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [activeCat, setActiveCat] = useState<string | null>(null)
@@ -65,7 +67,8 @@ export function MenuScreen() {
   return (
     <div className="flex h-full" data-testid="home">
       <aside className="flex w-64 shrink-0 flex-col border-r border-ink-700 bg-ink-900">
-        <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+        {/* Hold the logo for 3 seconds to open Admin */}
+        <div className="flex select-none items-center gap-3 px-5 pb-5 pt-6" {...adminPress.props} data-testid="admin-hotspot">
           {logo && <img src={logo} alt="" className="h-12 w-12 shrink-0 rounded-full" />}
           <div className="min-w-0">
             <h1 className="text-lg font-semibold leading-tight" style={{ color: r.primaryColor }}>
@@ -76,7 +79,7 @@ export function MenuScreen() {
         </div>
         <p className="px-5 pb-2 text-[11px] font-semibold caps text-muted">{t(lang, 'menu')}</p>
         <nav className="scroll-y flex-1 px-3 pb-4" data-testid="categories">
-          {menu.categories.map((c) => {
+          {menu.categories.filter((c) => counts.get(c.id)).map((c) => {
             const active = activeCat === c.id
             const has = sections.some((s) => s.category.id === c.id)
             return (

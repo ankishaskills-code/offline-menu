@@ -55,6 +55,20 @@ export function preloadModel(url: string, sizeHint = 0) {
   idle(() => void loadModel(url, sizeHint).catch(() => undefined))
 }
 
+/** Parses a model file without showing it; returns its triangle count. Used to check imports. */
+export async function inspectModel(data: ArrayBuffer): Promise<number> {
+  const gltf = await getLoader().parseAsync(data, './')
+  let tris = 0
+  gltf.scene.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh || !m.geometry) return
+    const g = m.geometry
+    tris += (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3
+  })
+  disposeObject(gltf.scene)
+  return Math.round(tris)
+}
+
 export function clearModelCache() {
   cache.clear()
 }

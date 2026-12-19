@@ -3,10 +3,12 @@ import { assetUrl } from '../data/storage'
 import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { hexToRgba } from '../lib/util'
+import { useLongPress } from './useLongPress'
 
 export function WelcomeScreen() {
-  const { menu, settings, lang, setLang } = useApp()
+  const { menu, settings, lang, setLang, openPin } = useApp()
   const enterMenu = useCustomer((s) => s.enterMenu)
+  const adminPress = useLongPress(openPin)
   if (!menu || !settings) return null
   const r = menu.restaurant
   const logo = assetUrl(menu.assets[r.logoAssetId ?? ''])
@@ -16,7 +18,7 @@ export function WelcomeScreen() {
   return (
     <button
       type="button"
-      onClick={enterMenu}
+      onClick={() => !adminPress.fired() && enterMenu()}
       className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden text-center"
       data-testid="welcome"
     >
@@ -28,7 +30,7 @@ export function WelcomeScreen() {
       <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/40 to-black/80" />
 
       <div className="relative flex flex-col items-center gap-5 px-10">
-        {logo && <img src={logo} alt="" className="h-32 w-32 rounded-full shadow-2xl" />}
+        {logo && <img src={logo} alt="" className="h-32 w-32 rounded-full shadow-2xl" {...adminPress.props} draggable={false} data-testid="welcome-logo" />}
         <p className="text-sm font-semibold caps text-[var(--brand)]">{tr(r, 'welcomeTitle', lang)}</p>
         <h1 className="text-6xl font-semibold tracking-tight text-cream">{tr(r, 'name', lang)}</h1>
         {r.tagline && <p className="text-xl text-muted">{tr(r, 'tagline', lang)}</p>}

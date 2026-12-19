@@ -25,6 +25,8 @@ export interface Asset {
   relPath: string
   mime: string
   sizeBytes: number
+  /** Smaller copy of a photo, for menu cards */
+  thumbAssetId: string | null
 }
 
 export interface Category {

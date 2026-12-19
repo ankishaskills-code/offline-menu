@@ -46,7 +46,7 @@ export async function loadMenu(db: Database, opts: { includeHidden?: boolean } =
     db.query<Row>('SELECT item_id, name, i18n FROM item_ingredients ORDER BY item_id, sort_order, id'),
     db.query<Row>('SELECT item_id, allergen_id FROM item_allergens'),
     db.query<Row>('SELECT * FROM allergens ORDER BY sort_order'),
-    db.query<Row>('SELECT id, kind, storage, rel_path, mime, size_bytes FROM assets'),
+    db.query<Row>('SELECT id, kind, storage, rel_path, mime, size_bytes, thumb_asset_id FROM assets'),
   ])
 
   const categories: Category[] = catRows.map((c) => ({
@@ -120,6 +120,7 @@ export async function loadMenu(db: Database, opts: { includeHidden?: boolean } =
       relPath: String(a.rel_path),
       mime: String(a.mime),
       sizeBytes: Number(a.size_bytes),
+      thumbAssetId: (a.thumb_asset_id as string) ?? null,
     }
   }
 
