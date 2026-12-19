@@ -45,8 +45,8 @@ export default function CategoriesPage({ menu, dirtyRef }: { menu: Menu; dirtyRe
       {editing ? (
         <div className="max-w-3xl">
           <Section title={editing.id ? 'Edit category' : 'New category'}>
-            <Bilingual label="Name" required en={editing.name} hi={editing.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="cat-name" />
-            <Bilingual label="Short description" en={editing.description} hi={editing.i18n.hi?.description ?? ''} onEn={(v) => patch({ description: v })} onHi={(v) => hi('description', v)} />
+            <Bilingual label="Name" max={60} required en={editing.name} hi={editing.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="cat-name" />
+            <Bilingual label="Short description" max={200} en={editing.description} hi={editing.i18n.hi?.description ?? ''} onEn={(v) => patch({ description: v })} onHi={(v) => hi('description', v)} />
             <Toggle label="Show on the menu" hint="Hidden categories and their dishes are not shown to customers." checked={editing.isActive} onChange={(v) => patch({ isActive: v })} />
           </Section>
           <div className="flex gap-3">

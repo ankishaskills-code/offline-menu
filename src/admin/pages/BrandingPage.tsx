@@ -69,8 +69,8 @@ export default function BrandingPage({ menu, dirtyRef }: { menu: Menu; dirtyRef:
     >
       <div className="max-w-4xl">
         <Section title="Restaurant">
-          <Bilingual label="Name" required en={r.name} hi={r.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="brand-name" />
-          <Bilingual label="Tagline" en={r.tagline} hi={r.i18n.hi?.tagline ?? ''} onEn={(v) => patch({ tagline: v })} onHi={(v) => hi('tagline', v)} />
+          <Bilingual label="Name" max={80} required en={r.name} hi={r.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="brand-name" />
+          <Bilingual label="Tagline" max={120} en={r.tagline} hi={r.i18n.hi?.tagline ?? ''} onEn={(v) => patch({ tagline: v })} onHi={(v) => hi('tagline', v)} />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Address">
               <TextInput value={r.address} onChange={(e) => patch({ address: e.target.value })} />
@@ -121,8 +121,8 @@ export default function BrandingPage({ menu, dirtyRef }: { menu: Menu; dirtyRef:
         </Section>
 
         <Section title="Welcome screen">
-          <Bilingual label="Welcome title" en={r.welcomeTitle} hi={r.i18n.hi?.welcomeTitle ?? ''} onEn={(v) => patch({ welcomeTitle: v })} onHi={(v) => hi('welcomeTitle', v)} />
-          <Bilingual label="Welcome message" multiline en={r.welcomeMessage} hi={r.i18n.hi?.welcomeMessage ?? ''} onEn={(v) => patch({ welcomeMessage: v })} onHi={(v) => hi('welcomeMessage', v)} />
+          <Bilingual label="Welcome title" max={80} en={r.welcomeTitle} hi={r.i18n.hi?.welcomeTitle ?? ''} onEn={(v) => patch({ welcomeTitle: v })} onHi={(v) => hi('welcomeTitle', v)} />
+          <Bilingual label="Welcome message" max={200} multiline en={r.welcomeMessage} hi={r.i18n.hi?.welcomeMessage ?? ''} onEn={(v) => patch({ welcomeMessage: v })} onHi={(v) => hi('welcomeMessage', v)} />
         </Section>
       </div>
     </Page>

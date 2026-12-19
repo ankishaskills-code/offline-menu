@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import type { Asset } from './types'
+import type { FileStore, FileWriter } from './package/fileStore'
 
 /**
  * Where files live:
@@ -16,7 +17,7 @@ const native = () => Capacitor.isNativePlatform()
 export async function initStorage(): Promise<void> {
   if (native()) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem')
-    for (const dir of ['assets/images', 'assets/models', 'backups', 'staging']) {
+    for (const dir of ['assets/images', 'assets/models', 'backups', 'exports']) {
       await Filesystem.mkdir({ path: dir, directory: Directory.Data, recursive: true }).catch(() => undefined)
     }
     dataDirUri = (await Filesystem.getUri({ path: '', directory: Directory.Data })).uri
@@ -66,6 +67,94 @@ export async function deleteDeviceFile(relPath: string): Promise<void> {
   await Filesystem.deleteFile({ path: relPath, directory: Directory.Data }).catch(() => undefined)
 }
 
+/** Reads a file as a Blob without converting it to base64 (large models and packages stay off the JS heap where possible). */
+export async function readFile(storage: 'bundled' | 'device', relPath: string): Promise<Blob> {
+  let url: string | null
+  if (storage === 'bundled') url = relPath
+  else if (!native()) {
+    const b = await idbGet(relPath)
+    if (!b) throw new Error(`File not found: ${relPath}`)
+    return b
+  } else url = dataDirUri ? Capacitor.convertFileSrc(`${dataDirUri.replace(/\/$/, '')}/${relPath}`) : null
+  if (!url) throw new Error('Storage is not ready')
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`File not found: ${relPath}`)
+  return res.blob()
+}
+
+const WRITE_CHUNK = 3 * 1024 * 1024 // multiple of 3 so base64 pieces join cleanly
+
+/** Streams bytes into a file in private storage, a few MB at a time. */
+export async function openWriter(relPath: string): Promise<FileWriter> {
+  let parts: Uint8Array[] = []
+  let buffered = 0
+  let size = 0
+  let started = false
+  if (!native()) {
+    return {
+      async write(c) {
+        parts.push(c.slice())
+        size += c.byteLength
+      },
+      async close() {
+        await writeDeviceFile(relPath, new Blob(parts as BlobPart[]))
+        parts = []
+        return size
+      },
+      async abort() {
+        parts = []
+      },
+    }
+  }
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  const flush = async (all: boolean) => {
+    while (buffered >= WRITE_CHUNK || (all && (buffered > 0 || !started))) {
+      const joined = new Blob(parts as BlobPart[])
+      const take = all ? Math.min(buffered, WRITE_CHUNK) : WRITE_CHUNK
+      const data = await blobToBase64(joined.slice(0, take))
+      const rest = new Uint8Array(await joined.slice(take).arrayBuffer())
+      parts = rest.byteLength ? [rest] : []
+      buffered = rest.byteLength
+      if (!started) await Filesystem.writeFile({ path: relPath, data, directory: Directory.Data, recursive: true })
+      else await Filesystem.appendFile({ path: relPath, data, directory: Directory.Data })
+      started = true
+      if (all && buffered === 0) break
+    }
+  }
+  return {
+    async write(c) {
+      parts.push(c.slice())
+      buffered += c.byteLength
+      size += c.byteLength
+      if (buffered >= WRITE_CHUNK) await flush(false)
+    },
+    async close() {
+      await flush(true)
+      return size
+    },
+    async abort() {
+      parts = []
+      buffered = 0
+      if (started) await Filesystem.deleteFile({ path: relPath, directory: Directory.Data }).catch(() => undefined)
+    },
+  }
+}
+
+export async function moveDeviceFile(from: string, to: string): Promise<void> {
+  if (!native()) {
+    const b = await idbGet(from)
+    if (!b) throw new Error(`File not found: ${from}`)
+    await writeDeviceFile(to, b)
+    await deleteDeviceFile(from)
+    return
+  }
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  await Filesystem.rename({ from, to, directory: Directory.Data, toDirectory: Directory.Data })
+}
+
+/** The tablet's files, for menu packages and backups. */
+export const deviceFiles: FileStore = { read: readFile, writer: openWriter, move: moveDeviceFile, remove: deleteDeviceFile }
+
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader()
@@ -92,6 +181,14 @@ async function idbPut(key: string, blob: Blob) {
     tx.objectStore('files').put(blob, key)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
+  })
+}
+async function idbGet(key: string): Promise<Blob | undefined> {
+  const db = await idb()
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('files').objectStore('files').get(key)
+    req.onsuccess = () => resolve(req.result as Blob | undefined)
+    req.onerror = () => reject(req.error)
   })
 }
 async function idbDelete(key: string) {

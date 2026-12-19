@@ -14,6 +14,10 @@ const markCustom = (tx: Tx) =>
   tx.run("INSERT INTO settings (key, value) VALUES ('demo.version', '\"custom\"') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
 
 const clean = (s: string | undefined | null) => (s ?? '').trim()
+/** Same limits as the menu package format, so every saved menu can be exported. */
+const limit = (value: string, max: number, label: string) => {
+  if (clean(value).length > max) throw new AdminError(`${label} is too long (max ${max} characters)`)
+}
 const cleanI18n = (i18n: I18n): string => {
   const out: Record<string, Record<string, string>> = {}
   for (const [lang, fields] of Object.entries(i18n)) {
@@ -43,6 +47,13 @@ export interface RestaurantInput {
 
 export async function saveRestaurant(db: Database, r: RestaurantInput): Promise<void> {
   if (!clean(r.name)) throw new AdminError('Restaurant name is required')
+  limit(r.name, 80, 'Restaurant name')
+  limit(r.tagline, 120, 'Tagline')
+  limit(r.welcomeTitle, 80, 'Welcome title')
+  limit(r.welcomeMessage, 200, 'Welcome message')
+  limit(r.address, 200, 'Address')
+  limit(r.phone, 40, 'Phone')
+  limit(r.currencySymbol, 4, 'Currency symbol')
   for (const c of [r.primaryColor, r.accentColor]) if (!/^#[0-9a-fA-F]{6}$/.test(c)) throw new AdminError(`Colour "${c}" must look like #c8a96a`)
   if (!/^[A-Z]{3}$/.test(r.currencyCode)) throw new AdminError('Currency code must be 3 capital letters, e.g. INR')
   if (!clean(r.currencySymbol)) throw new AdminError('Currency symbol is required')
@@ -69,6 +80,8 @@ export interface CategoryInput {
 
 export async function saveCategory(db: Database, c: CategoryInput): Promise<string> {
   if (!clean(c.name)) throw new AdminError('Category name is required')
+  limit(c.name, 60, 'Category name')
+  limit(c.description, 200, 'Category description')
   const now = nowIso()
   return db.transaction(async (tx) => {
     let id = c.id
@@ -154,10 +167,16 @@ const optInt = (v: number | null, max: number, label: string) => {
 
 export async function saveItem(db: Database, i: ItemInput): Promise<string> {
   if (!clean(i.name)) throw new AdminError('Dish name is required')
+  limit(i.name, 80, 'Dish name')
+  limit(i.shortDesc, 140, 'Short line')
+  limit(i.description, 1000, 'Description')
+  for (const g of i.ingredients) limit(g.name, 60, `Ingredient "${clean(g.name).slice(0, 20)}…"`)
+  if (i.ingredients.filter((g) => clean(g.name)).length > 40) throw new AdminError('At most 40 ingredients')
+  if (i.imageAssetIds.length > 10) throw new AdminError('At most 10 photos')
   if (!Number.isInteger(i.priceMinor) || i.priceMinor < 0) throw new AdminError('Price must be zero or more')
   if (!['veg', 'non_veg', 'egg', 'vegan'].includes(i.diet)) throw new AdminError('Choose veg, non-veg, egg or vegan')
   const prep = optInt(i.prepTimeMin, 600, 'Preparation time')
-  const serves = optInt(i.serves, 50, 'Serves')
+  const serves = optInt(i.serves, 50, 'Serves') || null
   const kcal = optInt(i.calories, 10000, 'Calories')
   const now = nowIso()
 
@@ -213,9 +232,14 @@ export async function setItemFlags(db: Database, id: string, flags: { isAvailabl
   await db.transaction(async (tx) => {
     const cols: string[] = []
     const vals: (number | string)[] = []
-    if (flags.isAvailable !== undefined) (cols.push('is_available = ?'), vals.push(flags.isAvailable ? 1 : 0))
-    if (flags.isActive !== undefined) (cols.push('is_active = ?'), vals.push(flags.isActive ? 1 : 0))
-    if (flags.isBestseller !== undefined) (cols.push('is_bestseller = ?'), vals.push(flags.isBestseller ? 1 : 0))
+    const add = (col: string, v: boolean | undefined) => {
+      if (v === undefined) return
+      cols.push(`${col} = ?`)
+      vals.push(v ? 1 : 0)
+    }
+    add('is_available', flags.isAvailable)
+    add('is_active', flags.isActive)
+    add('is_bestseller', flags.isBestseller)
     if (!cols.length) return
     await tx.run(`UPDATE items SET ${cols.join(', ')}, updated_at = ? WHERE id = ?`, [...vals, nowIso(), id])
     await markCustom(tx)

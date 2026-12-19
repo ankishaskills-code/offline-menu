@@ -5,14 +5,16 @@ import BrandingPage from './pages/BrandingPage'
 import CategoriesPage from './pages/CategoriesPage'
 import ItemsPage from './pages/ItemsPage'
 import SettingsPage from './pages/SettingsPage'
+import TransferPage from './pages/TransferPage'
 import { Toast } from './ui'
 
-type Tab = 'items' | 'categories' | 'branding' | 'settings'
+type Tab = 'items' | 'categories' | 'branding' | 'transfer' | 'settings'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'items', label: 'Dishes', icon: '🍽' },
   { id: 'categories', label: 'Categories', icon: '🗂' },
   { id: 'branding', label: 'Branding', icon: '🎨' },
+  { id: 'transfer', label: 'Backup & USB', icon: '📦' },
   { id: 'settings', label: 'Settings', icon: '⚙' },
 ]
 
@@ -96,6 +98,8 @@ export default function AdminApp() {
           <CategoriesPage menu={menu} dirtyRef={dirtyRef} />
         ) : tab === 'branding' ? (
           <BrandingPage menu={menu} dirtyRef={dirtyRef} />
+        ) : tab === 'transfer' ? (
+          <TransferPage menu={menu} />
         ) : (
           <SettingsPage />
         )}

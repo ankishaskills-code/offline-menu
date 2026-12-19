@@ -11,8 +11,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 2. Customer UI | Welcome screen, category sidebar, search + filters, item detail with next/previous, idle reset, EN/HI | ✅ Done |
 | 3. 3D viewer | GLB/GLTF viewer, touch rotate + pinch zoom, auto-rotate, entrance motion, rising steam, model cache, memory release | ✅ Done |
 | 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | ✅ Done |
-| 5. Import/export | ZIP menu packages, USB, backups, restore | Next |
-| 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | — |
+| 5. Import/export | ZIP menu packages, USB, backups, restore | ✅ Done |
+| 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | Next |
 | 7. Release | Performance, signed APK, owner guide | — |
 
 ## How offline works
@@ -36,6 +36,7 @@ src/
     settings.ts    every setting with defaults (ordering switcher, languages, kiosk, screen)
     repos/         queries
     seed/          demo menu bundled in the APK
+    package/       menu packages (ZIP): export, checked import, backups
   customer/        customer screens
   admin/           Admin panel (loaded only after the PIN), photo + 3D model import
   i18n/            English + Hindi interface text
@@ -67,6 +68,10 @@ npm run test:offline   # production build in Chromium with every external reques
 
 ```bash
 npm run test:admin     # Admin flow: PIN, add dish with photo + 3D, preview, lock
+```
+
+```bash
+npm run test:transfer  # Backup & USB: export, import, restore, damaged files refused
 ```
 
 ```bash
@@ -110,13 +115,37 @@ Aim for under 50k triangles, 1024 px textures and a GLB under 8 MB per dish.
   (ordering switcher, languages, idle time, 3D rotation, tablet role, Change PIN).
 - Once anything is edited, the demo menu is never installed over the restaurant's menu again.
 
+## Menu packages, USB and backups
+
+Admin → **Backup & USB**.
+
+- **Export** makes one `.zip` with every dish (hidden ones too), photo, 3D model and setting.
+  Android's own "Save to" screen opens: choose **Downloads** (then copy it to a PC over a USB
+  cable) or a **USB pendrive**. No storage permission and no network are used.
+- **Import** a `.zip` from Downloads or a pendrive. Before anything changes the app checks
+  that it is a package from this app (and not from a newer version), that the menu is valid,
+  and that every file the menu needs is there. The report shows dishes, photos and models.
+  Nothing is replaced until you confirm.
+- While copying, every file is checked against its SHA-256 checksum and its real file type.
+  If anything is wrong, the copied files are removed and **the current menu stays exactly as it
+  was** (the database change is one transaction).
+- **A backup of the current menu is made automatically before every import or restore.**
+  The newest 10 backups are kept on the tablet; **Restore** brings one back, **Save copy**
+  puts it on USB. "Back up now" makes one by hand.
+- Settings in a package are applied only if you tick the box; a tablet's role and table name
+  never come from a package.
+
+Package layout: `manifest.json` (format version, counts, a SHA-256 for every file),
+`menu.json` (the portable menu format in `src/data/menuData.ts`), `settings.json`, and
+`assets/images|thumbs|models/…`. Packages open in any ZIP tool.
+
 ## Older tablets
 
 Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build targets Chrome 90,
 and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
 never gets updated still render correctly.
 
-## Tablet checklist (Phases 1–4)
+## Tablet checklist (Phases 1–5)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
@@ -134,3 +163,10 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
 11. **Add dish** → name, price, a photo from the gallery, steam → Save. **Preview menu** → it is there.
 12. Tap **In stock** on a dish → **Sold out**; the menu shows "Not available today".
 13. **Lock & exit** → hold the logo again → a wrong PIN says how many tries are left.
+14. Admin → **Backup & USB** → **Export menu** → choose Downloads → connect the tablet to a PC
+    with a USB cable → the `.zip` is in Downloads.
+15. Mark a dish Sold out → **Choose a menu package** → pick that `.zip` → check the report →
+    **Replace my menu** → the dish is in stock again.
+16. In **Backups on this tablet** the newest entry says "Before an import" → **Restore** → the
+    dish is Sold out again.
+17. Copy the `.zip` to a second tablet (pendrive or PC) and import it there.

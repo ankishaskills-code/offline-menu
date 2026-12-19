@@ -59,17 +59,17 @@ export function Select({ value, onChange, options, testId }: { value: string; on
 }
 
 /** English + Hindi side by side, for any text the customer sees. */
-export function Bilingual({ label, en, hi, onEn, onHi, multiline, required, testId, placeholderHi }: {
-  label: string; en: string; hi: string; onEn: (v: string) => void; onHi: (v: string) => void; multiline?: boolean; required?: boolean; testId?: string; placeholderHi?: string
+export function Bilingual({ label, en, hi, onEn, onHi, multiline, required, testId, placeholderHi, max }: {
+  label: string; max?: number; en: string; hi: string; onEn: (v: string) => void; onHi: (v: string) => void; multiline?: boolean; required?: boolean; testId?: string; placeholderHi?: string
 }) {
   const C = multiline ? TextArea : TextInput
   return (
     <div className="grid grid-cols-2 gap-4">
       <Field label={`${label} (English)${required ? ' *' : ''}`}>
-        <C value={en} onChange={(e: { target: { value: string } }) => onEn(e.target.value)} data-testid={testId ? `${testId}-en` : undefined} />
+        <C value={en} maxLength={max} onChange={(e: { target: { value: string } }) => onEn(e.target.value)} data-testid={testId ? `${testId}-en` : undefined} />
       </Field>
       <Field label={`${label} (हिंदी)`} hint="Optional. English is shown if empty.">
-        <C value={hi} lang="hi" placeholder={placeholderHi} onChange={(e: { target: { value: string } }) => onHi(e.target.value)} data-testid={testId ? `${testId}-hi` : undefined} />
+        <C value={hi} maxLength={max} lang="hi" placeholder={placeholderHi} onChange={(e: { target: { value: string } }) => onHi(e.target.value)} data-testid={testId ? `${testId}-hi` : undefined} />
       </Field>
     </div>
   )

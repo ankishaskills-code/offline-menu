@@ -144,7 +144,7 @@ export default function ItemEditor({ menu, item, dirtyRef, onClose }: { menu: Me
     >
       <div className="max-w-4xl">
         <Section title="Basics">
-          <Bilingual label="Dish name" required en={f.name} hi={f.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="item-name" />
+          <Bilingual label="Dish name" max={80} required en={f.name} hi={f.i18n.hi?.name ?? ''} onEn={(v) => patch({ name: v })} onHi={(v) => hi('name', v)} testId="item-name" />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Category *">
               <Select value={f.categoryId} onChange={(v) => patch({ categoryId: v })} options={menu.categories.map((c) => ({ value: c.id, label: c.name + (c.isActive ? '' : ' (hidden)') }))} testId="item-category" />
@@ -198,8 +198,8 @@ export default function ItemEditor({ menu, item, dirtyRef, onClose }: { menu: Me
         </Section>
 
         <Section title="Descriptions">
-          <Bilingual label="Short line (on the card)" en={f.shortDesc} hi={f.i18n.hi?.shortDesc ?? ''} onEn={(v) => patch({ shortDesc: v })} onHi={(v) => hi('shortDesc', v)} testId="item-short" />
-          <Bilingual label="Full description" multiline en={f.description} hi={f.i18n.hi?.description ?? ''} onEn={(v) => patch({ description: v })} onHi={(v) => hi('description', v)} />
+          <Bilingual label="Short line (on the card)" max={140} en={f.shortDesc} hi={f.i18n.hi?.shortDesc ?? ''} onEn={(v) => patch({ shortDesc: v })} onHi={(v) => hi('shortDesc', v)} testId="item-short" />
+          <Bilingual label="Full description" max={1000} multiline en={f.description} hi={f.i18n.hi?.description ?? ''} onEn={(v) => patch({ description: v })} onHi={(v) => hi('description', v)} />
         </Section>
 
         <Section title="Photos" hint={`Up to ${MAX_PHOTOS}. The first one is used on the menu card. Big photos are shrunk automatically.`}>
