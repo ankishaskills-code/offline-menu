@@ -29,6 +29,7 @@ export const useApp = create<AppState>((set, get) => ({
       await initStorage()
       const db = await getDatabase()
       const [menu, settings] = await Promise.all([loadMenu(db), loadSettings(db)])
+      document.documentElement.lang = settings['ui.defaultLanguage']
       set({ menu, settings, lang: settings['ui.defaultLanguage'], status: 'ready' })
     } catch (err) {
       console.error(err)
@@ -44,6 +45,9 @@ export const useApp = create<AppState>((set, get) => ({
 
   setLang(lang) {
     const allowed = get().settings?.['ui.languages'] ?? ['en']
-    if (allowed.includes(lang)) set({ lang })
+    if (allowed.includes(lang)) {
+      document.documentElement.lang = lang
+      set({ lang })
+    }
   },
 }))

@@ -38,27 +38,69 @@ const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
+await page.clock.install()
 await page.goto(base)
-await page.getByTestId('home').waitFor({ timeout: 15000 })
+
+// Welcome screen → menu
+await page.getByTestId('welcome').waitFor({ timeout: 15000 })
+await page.screenshot({ path: join(outDir, 'welcome.png'), animations: 'disabled' })
+await page.getByTestId('welcome').click()
+await page.getByTestId('home').waitFor()
 const cards = await page.getByTestId('item-card').count()
 if (cards !== 20) fail(`expected 20 dishes, got ${cards}`)
-await page.screenshot({ path: join(outDir, 'home-en.png') })
+if ((await page.getByTestId('section').count()) !== 6) fail('expected 6 category sections')
+await page.screenshot({ path: join(outDir, 'menu-en.png'), animations: 'disabled' })
 
+// Category jump
+await page.getByTestId('categories').getByRole('button', { name: /Desserts/ }).click()
+await page.locator('[data-cat="cat-desserts"]').waitFor()
+
+// Filters
+await page.getByTestId('filter-veg').click()
+let n = await page.getByTestId('item-card').count()
+if (n !== 15) fail(`veg filter: expected 15, got ${n}`)
+await page.getByTestId('filter-bestseller').click()
+n = await page.getByTestId('item-card').count()
+if (n !== 5) fail(`veg + bestseller: expected 5, got ${n}`)
+await page.getByTestId('clear-filters').click()
+await page.getByTestId('search').fill('paneer')
+n = await page.getByTestId('item-card').count()
+if (n !== 2) fail(`expected 2 paneer dishes, got ${n}`)
+await page.getByTestId('search').fill('pizza')
+await page.getByText('No dishes match your search').waitFor()
+await page.getByTestId('search').fill('')
+
+// Item detail, next / previous, close
+await page.getByTestId('item-card').first().click()
+await page.getByTestId('item-detail').waitFor()
+if ((await page.getByTestId('detail-name').textContent()) !== 'Paneer Tikka') fail('detail shows wrong dish')
+if ((await page.getByTestId('detail-ingredients').locator('span').count()) !== 6) fail('ingredients missing')
+if ((await page.getByTestId('detail-allergens').locator('span').count()) !== 2) fail('allergens missing')
+await page.screenshot({ path: join(outDir, 'detail-en.png'), animations: 'disabled' })
+await page.getByTestId('detail-next').click()
+if ((await page.getByTestId('detail-name').textContent()) !== 'Hara Bhara Kabab') fail('next did not move to the next dish')
+await page.getByTestId('detail-prev').click()
+await page.getByTestId('detail-prev').click()
+if ((await page.getByTestId('detail-name').textContent()) !== 'Fresh Lime Soda') fail('previous should wrap to the last dish')
+await page.getByTestId('detail-close').click()
+await page.getByTestId('item-detail').waitFor({ state: 'detached' })
+
+// Hindi
 await page.getByTestId('lang-hi').click()
 await page.getByText('पनीर टिक्का').first().waitFor()
-await page.screenshot({ path: join(outDir, 'home-hi.png') })
-await page.getByTestId('lang-en').click()
+await page.screenshot({ path: join(outDir, 'menu-hi.png'), animations: 'disabled' })
+await page.getByTestId('item-card').nth(4).click()
+await page.screenshot({ path: join(outDir, 'detail-hi.png'), animations: 'disabled' })
 
-await page.getByRole('button', { name: 'Desserts' }).click()
-const desserts = await page.getByTestId('item-card').count()
-if (desserts !== 3) fail(`expected 3 desserts, got ${desserts}`)
-await page.getByRole('button', { name: 'All' }).click()
-await page.getByTestId('search').fill('paneer')
-const found = await page.getByTestId('item-card').count()
-if (found !== 2) fail(`expected 2 paneer dishes, got ${found}`)
+// Left idle for 90 s → back to the welcome screen, filters and language reset
+await page.clock.fastForward(95_000)
+await page.getByTestId('welcome').waitFor({ timeout: 5000 })
+if (await page.getByTestId('item-detail').count()) fail('detail still open after idle reset')
+if (!(await page.getByText('Welcome').count())) fail('language did not reset to English after idle')
 
 // Restart: reload the page, data must still be there (IndexedDB in the browser, SQLite file on the tablet)
 await page.reload()
+await page.getByTestId('welcome').click()
 await page.getByTestId('home').waitFor()
 if ((await page.getByTestId('item-card').count()) !== 20) fail('menu missing after restart')
 

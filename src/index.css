@@ -1,18 +1,12 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@theme {
-  --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --color-ink-950: #0f0d0b;
-  --color-ink-900: #17130f;
-  --color-ink-800: #211b16;
-  --color-ink-700: #2e261f;
-  --color-ink-600: #4a3f35;
-  --color-cream: #f4ede2;
-  --color-muted: #a89a8a;
-  --color-gold: #c8a96a;
-  --color-chili: #e2553f;
+:root {
   --color-veg: #2e9e4f;
   --color-nonveg: #c0392b;
+  --brand: #c8a96a;
+  --accent: #e2553f;
 }
 
 html,
@@ -20,8 +14,8 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: var(--color-ink-950);
-  color: var(--color-cream);
+  background: #0f0d0b;
+  color: #f4ede2;
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
@@ -46,4 +40,17 @@ img {
 .scroll-x {
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* Small uppercase labels. Letter-spacing breaks joined Devanagari letters, so Hindi gets none. */
+.caps {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+html[lang='hi'] .caps {
+  letter-spacing: 0;
+}
+html[lang='hi'] .tracking-wide,
+html[lang='hi'] .tracking-tight {
+  letter-spacing: 0;
 }

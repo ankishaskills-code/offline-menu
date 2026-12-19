@@ -19,3 +19,10 @@ export function formatPrice(minor: number, symbol: string, code = 'INR'): string
   const digits = Number.isInteger(major) ? 0 : 2
   return `${symbol}${major.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: 2 })}`
 }
+
+/** "#c8a96a", 0.3 → "rgba(200,169,106,0.3)". (color-mix() is too new for older tablet WebViews.) */
+export function hexToRgba(hex: string, alpha: number): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
+  if (!m) return `rgba(200,169,106,${alpha})`
+  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`
+}

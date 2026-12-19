@@ -1,10 +1,9 @@
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 // All assets are bundled into the APK. Nothing is loaded from a CDN.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   base: './',
   build: {
     // Android System WebView 90+ (Android 9 tablets that never get updates)

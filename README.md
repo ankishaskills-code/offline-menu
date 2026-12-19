@@ -8,8 +8,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Foundation | Project, SQLite + migrations, local storage, demo menu, offline lock, APK build | ✅ Done |
-| 2. Customer UI | Premium layout, filters, item details, welcome screen | Next |
-| 3. 3D viewer | GLB/GLTF viewer, gestures, memory management | — |
+| 2. Customer UI | Welcome screen, category sidebar, search + filters, item detail with next/previous, idle reset, EN/HI | ✅ Done |
+| 3. 3D viewer | GLB/GLTF viewer, gestures, memory management | Next |
 | 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | — |
 | 5. Import/export | ZIP menu packages, USB, backups, restore | — |
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | — |
@@ -68,11 +68,20 @@ npm run test:offline   # production build in Chromium with every external reques
 npm run apk:debug      # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Phase 1 tablet checklist
+## Older tablets
+
+Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build targets Chrome 90,
+and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
+never gets updated still render correctly.
+
+## Tablet checklist (Phases 1–2)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
-1. Turn on **Airplane Mode** and Wi-Fi off. Open the app → the demo menu (20 dishes, 6 categories) appears.
-2. Tap categories, search "paneer" → 2 dishes. Switch **EN / हिं** → names change to Hindi.
-3. Rotate the tablet → the app stays in landscape.
-4. Force-stop the app, restart the tablet, open again → the menu is still there.
+1. Turn on **Airplane Mode** and Wi-Fi off. Open the app → welcome screen with the restaurant name.
+2. Tap **हिंदी** → the menu opens in Hindi. Tap **EN** in the sidebar → back to English.
+3. Tap categories in the sidebar → the list scrolls to them. Scroll → the sidebar highlight follows.
+4. Try **Veg only**, **Bestsellers**, **Mild**, and search "paneer" → 2 dishes; "पनीर" also works.
+5. Open a dish → photo, price, spice, time, ingredients, allergens. Swipe the right side or use ‹ › to move between dishes.
+6. Leave the tablet untouched for 90 seconds → it returns to the welcome screen in English.
+7. Rotate the tablet → stays in landscape. Restart the tablet → the menu is still there.

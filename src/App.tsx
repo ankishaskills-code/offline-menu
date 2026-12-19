@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useApp } from './store/appStore'
 import { BootScreen, ErrorScreen } from './system/SystemScreens'
-import { HomeScreen } from './customer/HomeScreen'
+import { CustomerApp } from './customer/CustomerApp'
 
 export default function App() {
   const status = useApp((s) => s.status)
@@ -13,5 +13,5 @@ export default function App() {
 
   if (status === 'booting') return <BootScreen />
   if (status === 'error') return <ErrorScreen />
-  return <HomeScreen />
+  return <CustomerApp />
 }
