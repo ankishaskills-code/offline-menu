@@ -6,6 +6,8 @@ import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { DietMark } from './DietMark'
 import { SteamOverlay } from './SteamOverlay'
+import { AddControl } from './ordering/AddControl'
+import { useOrderingOn } from './ordering/useOrdering'
 import { hasWebGL } from '../viewer/device'
 
 /**
@@ -15,6 +17,7 @@ import { hasWebGL } from '../viewer/device'
  */
 export function ItemDetail() {
   const { menu, settings, lang } = useApp()
+  const ordering = useOrderingOn()
   const { openItemId, browseList, closeItem, step, openViewer, viewerItemId } = useCustomer()
   const [photo, setPhoto] = useState(0)
   const photosRef = useRef<HTMLDivElement>(null)
@@ -112,9 +115,12 @@ export function ItemDetail() {
               </h2>
             </div>
             <p className="mt-1 text-sm text-muted">{t(lang, item.diet as StringKey)}</p>
-            <p className="mt-4 text-3xl font-semibold" style={{ color: r.primaryColor }} data-testid="detail-price">
-              {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
-            </p>
+            <div className="mt-4 flex items-center gap-5">
+              <p className="text-3xl font-semibold" style={{ color: r.primaryColor }} data-testid="detail-price">
+                {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
+              </p>
+              {ordering && <AddControl item={item} large />}
+            </div>
 
             {!item.isAvailable && <p className="mt-3 rounded-xl bg-chili/15 px-4 py-2.5 font-medium text-chili">{t(lang, 'unavailable')}</p>}
 

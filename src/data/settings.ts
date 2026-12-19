@@ -28,7 +28,18 @@ export const SettingsSchema = z.object({
 
   // This tablet's role and table
   'device.role': z.enum(['table', 'kitchen']).default('table'),
-  'device.tableLabel': z.string().default(''),
+  'device.tableLabel': z.string().max(20).default(''),
+  // Made once per tablet; identifies it to the kitchen
+  'device.id': z.string().default(''),
+  // Kitchen tablet: pairing key that table tablets must know
+  'lan.key': z.string().default(''),
+  // Table tablet: which kitchen to send to
+  'lan.kitchenHost': z.string().default(''),
+  'lan.kitchenKey': z.string().default(''),
+  'lan.kitchenId': z.string().default(''),
+  'lan.kitchenName': z.string().default(''),
+  // Current group of guests at this table (their orders are shown to them)
+  'order.visitId': z.string().default(''),
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

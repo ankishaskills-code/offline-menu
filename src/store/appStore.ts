@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { getDatabase } from '../data/db'
 import { loadMenu } from '../data/repos/menuRepo'
-import { loadSettings, type Settings } from '../data/settings'
+import { loadSettings, saveSetting, type Settings } from '../data/settings'
+import { uuid } from '../lib/util'
 import { initStorage } from '../data/storage'
 import type { Lang, Menu } from '../data/types'
 
@@ -14,6 +15,9 @@ interface AppState {
   /** customer = the menu; admin = Admin panel (after PIN); preview = menu opened from Admin */
   mode: 'customer' | 'admin' | 'preview'
   pinOpen: boolean
+  /** Staff chose "Leave kiosk" in Admin: lock and full screen are off until "Lock & exit" */
+  kioskSuspended: boolean
+  suspendKiosk(): void
   openPin(): void
   closePin(): void
   enterAdmin(): void
@@ -33,10 +37,12 @@ export const useApp = create<AppState>((set, get) => ({
   lang: 'en',
   mode: 'customer',
   pinOpen: false,
+  kioskSuspended: false,
+  suspendKiosk: () => set({ kioskSuspended: true }),
   openPin: () => set({ pinOpen: true }),
   closePin: () => set({ pinOpen: false }),
   enterAdmin: () => set({ pinOpen: false, mode: 'admin' }),
-  lockAdmin: () => set({ mode: 'customer', pinOpen: false }),
+  lockAdmin: () => set({ mode: 'customer', pinOpen: false, kioskSuspended: false }),
   startPreview: () => set({ mode: 'preview' }),
   endPreview: () => set({ mode: 'admin' }),
 
@@ -46,6 +52,13 @@ export const useApp = create<AppState>((set, get) => ({
       await initStorage()
       const db = await getDatabase()
       const [menu, settings] = await Promise.all([loadMenu(db), loadSettings(db)])
+      // Identity of this tablet and the current group of guests, made once
+      for (const key of ['device.id', 'order.visitId'] as const) {
+        if (!settings[key]) {
+          settings[key] = uuid()
+          await saveSetting(db, key, settings[key])
+        }
+      }
       document.documentElement.lang = settings['ui.defaultLanguage']
       set({ menu, settings, lang: settings['ui.defaultLanguage'], status: 'ready' })
     } catch (err) {

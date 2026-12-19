@@ -193,6 +193,57 @@ INSERT INTO allergens (id, name, icon, i18n, sort_order) VALUES
     // Each full-size photo points to a smaller copy used on menu cards
     sql: `ALTER TABLE assets ADD COLUMN thumb_asset_id TEXT;`,
   },
+  {
+    version: 3,
+    name: 'ordering',
+    // The v1 order tables were never used (no ordering screens before this), so they are rebuilt.
+    sql: `
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+CREATE TABLE orders (
+  id TEXT PRIMARY KEY,
+  side TEXT NOT NULL CHECK (side IN ('table','kitchen')),
+  order_no INTEGER NOT NULL,
+  kitchen_no INTEGER,
+  table_label TEXT NOT NULL DEFAULT '',
+  device_id TEXT NOT NULL DEFAULT '',
+  visit_id TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('awaiting_staff','confirmed','sending','sent','preparing','ready','served','cancelled')),
+  note TEXT NOT NULL DEFAULT '',
+  subtotal_minor INTEGER NOT NULL DEFAULT 0,
+  currency_symbol TEXT NOT NULL DEFAULT '',
+  last_error TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  confirmed_at TEXT,
+  sent_at TEXT
+);
+CREATE INDEX orders_side_status ON orders(side, status, created_at);
+CREATE INDEX orders_visit ON orders(visit_id);
+CREATE TABLE order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  item_id TEXT,
+  name_snapshot TEXT NOT NULL,
+  price_minor_snapshot INTEGER NOT NULL,
+  qty INTEGER NOT NULL CHECK (qty > 0 AND qty < 100),
+  note TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX order_items_order ON order_items(order_id);
+CREATE TABLE staff_auth (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  pin_hash TEXT,
+  salt TEXT,
+  iterations INTEGER NOT NULL DEFAULT 150000,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  recovery_hash TEXT,
+  updated_at TEXT NOT NULL
+);
+INSERT INTO staff_auth (id, updated_at) VALUES (1, datetime('now'));
+`,
+  },
 ]
 
 /** Applies every migration newer than the database's current version. */

@@ -12,8 +12,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 3. 3D viewer | GLB/GLTF viewer, touch rotate + pinch zoom, auto-rotate, entrance motion, rising steam, model cache, memory release | ✅ Done |
 | 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | ✅ Done |
 | 5. Import/export | ZIP menu packages, USB, backups, restore | ✅ Done |
-| 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | Next |
-| 7. Release | Performance, signed APK, owner guide | — |
+| 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | ✅ Done |
+| 7. Release | Performance, signed APK, owner guide | Next |
 
 ## How offline works
 
@@ -39,10 +39,14 @@ src/
     package/       menu packages (ZIP): export, checked import, backups
   customer/        customer screens
   admin/           Admin panel (loaded only after the PIN), photo + 3D model import
+  ordering/        orders, LAN protocol, kitchen + table sync
+  kitchen/         kitchen display screen
+  kiosk/           kiosk lock, back button, screen modes, business hours
+  native/          wrappers for the Android plugins (Kiosk, Lan)
   i18n/            English + Hindi interface text
   store/           app state (zustand)
 tools/             demo image generator
-e2e/               offline browser tests (customer menu, Admin panel)
+e2e/               offline browser tests (menu, Admin, packages, ordering)
 android/           Capacitor Android project
 ```
 
@@ -72,6 +76,10 @@ npm run test:admin     # Admin flow: PIN, add dish with photo + 3D, preview, loc
 
 ```bash
 npm run test:transfer  # Backup & USB: export, import, restore, damaged files refused
+```
+
+```bash
+npm run test:ordering  # two tablets: pairing, cart, waiter PIN, kitchen ticket, status, Wi-Fi drop
 ```
 
 ```bash
@@ -139,13 +147,50 @@ Package layout: `manifest.json` (format version, counts, a SHA-256 for every fil
 `menu.json` (the portable menu format in `src/data/menuData.ts`), `settings.json`, and
 `assets/images|thumbs|models/…`. Packages open in any ZIP tool.
 
+## Kiosk mode
+
+Admin → Settings → **Kiosk**. Three levels:
+
+- **Off** — normal app; Home and Back work.
+- **Screen pinning** (default) — full screen, system bars hidden, Back never leaves the menu, and Android
+  *screen pinning* keeps guests in the app. Android shows its own "App is pinned" notice.
+  Opening Admin unpins; locking Admin pins again.
+- **Full kiosk** (device owner) — no notices, no way out without the Admin PIN, the app starts
+  itself after the tablet restarts and acts as the Home screen. Needs a one-time setup on a
+  freshly reset tablet (no Google account added) with a USB cable and a computer:
+
+```bash
+adb shell dpm set-device-owner app.tabletmenu.offline/.KioskAdminReceiver
+```
+
+  To undo it: Admin → Settings → Kiosk → **Remove device owner** (then uninstall normally).
+
+**Screen**: always on, on only during business hours (handles closing after midnight), or dim
+after N idle minutes. The kitchen screen always stays on.
+
+## Ordering
+
+Off by default. Admin → Settings → **Ordering**:
+
+- **Menu only** — no cart.
+- **Waiter confirms (PIN)** — guests build an order; a waiter types the waiter PIN on the tablet.
+- **Straight to kitchen tablet** — the order goes straight to a kitchen tablet over the restaurant Wi-Fi.
+- **Waiter confirms, then kitchen tablet** — both.
+
+Kitchen tablet: Admin → Settings → Ordering → This tablet is **Kitchen screen** → Lock. It shows
+New / Preparing / Ready columns, chimes on a new order and shows a pairing key.
+Each table tablet: set its table name (e.g. T4), **Find kitchen**, enter the pairing key,
+**Connect**. Orders travel only on the local network (TCP port 8723, discovery on UDP 8724),
+need the pairing key, and never touch the internet. If Wi-Fi drops, the order waits on the
+table tablet and is sent again every 10 seconds; the guest sees the kitchen's status.
+
 ## Older tablets
 
 Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build targets Chrome 90,
 and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
 never gets updated still render correctly.
 
-## Tablet checklist (Phases 1–5)
+## Tablet checklist (Phases 1–6)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
@@ -170,3 +215,13 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
 16. In **Backups on this tablet** the newest entry says "Before an import" → **Restore** → the
     dish is Sold out again.
 17. Copy the `.zip` to a second tablet (pendrive or PC) and import it there.
+18. Admin → Settings → Kiosk → **Screen pinning** → Lock → Android asks to pin the app → the Home and
+    Back buttons no longer leave the menu. Hold the logo → PIN → Admin → the pin is lifted.
+19. Second tablet on the same Wi-Fi: make it **Kitchen screen**, lock, note the pairing key.
+20. First tablet: Ordering **On**, mode **Waiter confirms, then kitchen tablet**, table **T4**,
+    waiter PIN, **Find kitchen** → key → **Connect** → "Connected".
+21. Guest view: **+ Add** two dishes → **Your order** → **Place order** → waiter PIN → the ticket
+    appears on the kitchen tablet with a chime. Tap **Start cooking** → **Ready** → the table
+    tablet shows "Ready" within 10 seconds.
+22. Turn the router off, place another order → "The kitchen is not answering yet. We keep trying" → router on →
+    the order arrives by itself.

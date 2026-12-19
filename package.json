@@ -1,7 +1,7 @@
 {
   "name": "tablet-menu",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "test:offline": "vite build && node e2e/offline.mjs",
     "test:admin": "vite build && node e2e/admin.mjs",
     "test:transfer": "vite build && node e2e/transfer.mjs",
+    "test:ordering": "vite build && node e2e/ordering.mjs",
     "images:demo": "node tools/gen-demo-images.mjs",
     "android:sync": "vite build && cap sync android",
     "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"

@@ -52,7 +52,7 @@ export const mimeForPath = (p: string): string => {
 }
 
 /** Settings that belong to one tablet and never travel in a package. */
-export const LOCAL_ONLY_SETTINGS = ['device.role', 'device.tableLabel']
+export const LOCAL_ONLY_SETTINGS = ['device.role', 'device.tableLabel', 'device.id', 'lan.key', 'lan.kitchenHost', 'lan.kitchenKey', 'lan.kitchenId', 'lan.kitchenName', 'order.visitId']
 
 export class PackageError extends Error {
   readonly problems: string[]

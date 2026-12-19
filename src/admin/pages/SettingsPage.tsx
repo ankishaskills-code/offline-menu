@@ -5,6 +5,8 @@ import type { Lang } from '../../data/types'
 import { useApp } from '../../store/appStore'
 import { useAdmin } from '../adminStore'
 import { Button, Field, Page, Section, Segmented, TextInput, Toggle } from '../ui'
+import { KioskSettings } from './KioskSettings'
+import { OrderingSettings } from './OrderingSettings'
 
 /** Every change here is saved immediately. */
 export default function SettingsPage() {
@@ -26,25 +28,7 @@ export default function SettingsPage() {
   return (
     <Page title="Settings">
       <div className="max-w-3xl">
-        <Section title="Ordering" hint="Off = menu only. On = customers can build an order on the tablet.">
-          <Toggle label="Allow ordering from the tablet" checked={settings['ordering.enabled']} onChange={(v) => set('ordering.enabled', v, v ? 'Ordering turned on' : 'Menu only')} testId="set-ordering" />
-          {settings['ordering.enabled'] && (
-            <>
-              <Field label="How orders reach the kitchen">
-                <Segmented
-                  value={settings['ordering.mode']}
-                  onChange={(v) => set('ordering.mode', v)}
-                  options={[
-                    { value: 'waiter', label: 'Waiter confirms (PIN)' },
-                    { value: 'kitchen', label: 'Kitchen tablet (Wi-Fi)' },
-                    { value: 'both', label: 'Both' },
-                  ]}
-                />
-              </Field>
-              <p className="rounded-xl bg-ink-900 p-4 text-sm text-gold">The order screens arrive in Phase 6. This choice is saved now.</p>
-            </>
-          )}
-        </Section>
+        <OrderingSettings settings={settings} set={set} />
 
         <Section title="Languages">
           <div className="flex gap-2">
@@ -98,43 +82,7 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        <Section title="Tablet" hint="Kiosk lock and screen control switch on in Phase 6. Choices are saved now.">
-          <Field label="This tablet is">
-            <Segmented
-              value={settings['device.role']}
-              onChange={(v) => set('device.role', v)}
-              options={[
-                { value: 'table', label: 'Customer menu' },
-                { value: 'kitchen', label: 'Kitchen screen' },
-              ]}
-            />
-          </Field>
-          <Field label="Table name or number" hint="Printed on orders, e.g. T4 or Window 2">
-            <TableLabel value={settings['device.tableLabel']} onSave={(v) => set('device.tableLabel', v)} />
-          </Field>
-          <Field label="Kiosk lock">
-            <Segmented
-              value={settings['kiosk.level']}
-              onChange={(v) => set('kiosk.level', v)}
-              options={[
-                { value: 'off', label: 'Off' },
-                { value: 'pinning', label: 'Screen pinning' },
-                { value: 'device_owner', label: 'Full kiosk' },
-              ]}
-            />
-          </Field>
-          <Field label="Screen">
-            <Segmented
-              value={settings['screen.mode']}
-              onChange={(v) => set('screen.mode', v)}
-              options={[
-                { value: 'always_on', label: 'Always on' },
-                { value: 'business_hours', label: 'Business hours' },
-                { value: 'dim_after', label: 'Dim when idle' },
-              ]}
-            />
-          </Field>
-        </Section>
+        <KioskSettings settings={settings} set={set} />
 
         <ChangePin />
       </div>
@@ -142,10 +90,6 @@ export default function SettingsPage() {
   )
 }
 
-function TableLabel({ value, onSave }: { value: string; onSave: (v: string) => void }) {
-  const [v, setV] = useState(value)
-  return <TextInput value={v} maxLength={20} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} />
-}
 
 function ChangePin() {
   const { notify } = useAdmin()

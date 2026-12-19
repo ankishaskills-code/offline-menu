@@ -53,40 +53,43 @@ export function makeRecoveryCode(): string {
 }
 const normCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-async function row(db: Database): Promise<AuthRow> {
-  const r = await db.get<AuthRow>('SELECT * FROM admin_auth WHERE id = 1')
-  if (!r) throw new Error('admin_auth row missing')
+/** admin_auth: the Admin PIN. staff_auth: the waiter PIN that confirms orders. */
+export type PinTable = 'admin_auth' | 'staff_auth'
+
+async function row(db: Database, table: PinTable): Promise<AuthRow> {
+  const r = await db.get<AuthRow>(`SELECT * FROM ${table} WHERE id = 1`)
+  if (!r) throw new Error(`${table} row missing`)
   return r
 }
 
-export async function hasPin(db: Database): Promise<boolean> {
-  return !!(await row(db)).pin_hash
+export async function hasPin(db: Database, table: PinTable = 'admin_auth'): Promise<boolean> {
+  return !!(await row(db, table)).pin_hash
 }
 
 /** Sets a new PIN and a new recovery code. Returns the recovery code to show once. */
-export async function setPin(db: Database, pin: string): Promise<string> {
+export async function setPin(db: Database, pin: string, table: PinTable = 'admin_auth'): Promise<string> {
   if (!isValidPin(pin)) throw new Error(`PIN must be ${PIN_MIN}–${PIN_MAX} digits`)
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)))
   const recovery = makeRecoveryCode()
   const [pinHash, recHash] = await Promise.all([pbkdf2(pin, salt, ITERATIONS), pbkdf2(normCode(recovery), salt, ITERATIONS)])
   await db.transaction((tx) =>
     tx.run(
-      "UPDATE admin_auth SET pin_hash = ?, salt = ?, iterations = ?, failed_attempts = 0, locked_until = NULL, recovery_hash = ?, updated_at = datetime('now') WHERE id = 1",
+      `UPDATE ${table} SET pin_hash = ?, salt = ?, iterations = ?, failed_attempts = 0, locked_until = NULL, recovery_hash = ?, updated_at = datetime('now') WHERE id = 1`,
       [pinHash, salt, ITERATIONS, recHash],
     ),
   )
   return recovery
 }
 
-export async function lockedUntil(db: Database, now = new Date()): Promise<Date | null> {
-  const r = await row(db)
+export async function lockedUntil(db: Database, now = new Date(), table: PinTable = 'admin_auth'): Promise<Date | null> {
+  const r = await row(db, table)
   if (!r.locked_until) return null
   const until = new Date(r.locked_until)
   return until > now ? until : null
 }
 
-async function check(db: Database, secret: string, field: 'pin_hash' | 'recovery_hash', now: Date): Promise<VerifyResult> {
-  const r = await row(db)
+async function check(db: Database, secret: string, field: 'pin_hash' | 'recovery_hash', now: Date, table: PinTable = 'admin_auth'): Promise<VerifyResult> {
+  const r = await row(db, table)
   const locked = r.locked_until && new Date(r.locked_until) > now ? new Date(r.locked_until) : null
   if (locked) return { ok: false, attemptsLeft: 0, lockedUntil: locked }
   const stored = r[field]
@@ -94,21 +97,32 @@ async function check(db: Database, secret: string, field: 'pin_hash' | 'recovery
 
   const hash = await pbkdf2(field === 'recovery_hash' ? normCode(secret) : secret, r.salt, r.iterations)
   if (same(hash, stored)) {
-    await db.transaction((tx) => tx.run('UPDATE admin_auth SET failed_attempts = 0, locked_until = NULL WHERE id = 1'))
+    await db.transaction((tx) => tx.run(`UPDATE ${table} SET failed_attempts = 0, locked_until = NULL WHERE id = 1`))
     return { ok: true }
   }
   const failed = r.failed_attempts + 1
   if (failed >= MAX_ATTEMPTS) {
     const until = new Date(now.getTime() + LOCK_MINUTES * 60_000)
-    await db.transaction((tx) => tx.run('UPDATE admin_auth SET failed_attempts = 0, locked_until = ? WHERE id = 1', [until.toISOString()]))
+    await db.transaction((tx) => tx.run(`UPDATE ${table} SET failed_attempts = 0, locked_until = ? WHERE id = 1`, [until.toISOString()]))
     return { ok: false, attemptsLeft: 0, lockedUntil: until }
   }
-  await db.transaction((tx) => tx.run('UPDATE admin_auth SET failed_attempts = ? WHERE id = 1', [failed]))
+  await db.transaction((tx) => tx.run(`UPDATE ${table} SET failed_attempts = ? WHERE id = 1`, [failed]))
   return { ok: false, attemptsLeft: MAX_ATTEMPTS - failed, lockedUntil: null }
 }
 
-export function verifyPin(db: Database, pin: string, now = new Date()) {
-  return check(db, pin, 'pin_hash', now)
+export function verifyPin(db: Database, pin: string, now = new Date(), table: PinTable = 'admin_auth') {
+  return check(db, pin, 'pin_hash', now, table)
+}
+
+/** Waiter PIN for confirming orders. Set by the owner in Admin → Settings → Ordering. */
+export const staffPin = {
+  has: (db: Database) => hasPin(db, 'staff_auth'),
+  set: async (db: Database, pin: string) => void (await setPin(db, pin, 'staff_auth')),
+  clear: (db: Database) =>
+    db.transaction((tx) => tx.run("UPDATE staff_auth SET pin_hash = NULL, salt = NULL, recovery_hash = NULL, failed_attempts = 0, locked_until = NULL, updated_at = datetime('now') WHERE id = 1")),
+  /** Uses the Admin PIN while no waiter PIN has been set. */
+  verify: async (db: Database, pin: string, now = new Date()) =>
+    (await hasPin(db, 'staff_auth')) ? check(db, pin, 'pin_hash', now, 'staff_auth') : check(db, pin, 'pin_hash', now, 'admin_auth'),
 }
 
 /** Recovery code → new PIN. Wrong codes count towards the same lockout as wrong PINs. */

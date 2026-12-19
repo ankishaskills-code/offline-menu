@@ -5,17 +5,23 @@ import type { MenuItem } from '../data/types'
 import { formatPrice } from '../lib/util'
 import { useApp } from '../store/appStore'
 import { DietMark, SpiceLevel } from './DietMark'
+import { AddControl } from './ordering/AddControl'
+import { useOrderingOn } from './ordering/useOrdering'
 
 export const ItemCard = memo(function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: () => void }) {
   const { menu, settings, lang } = useApp()
+  const ordering = useOrderingOn()
   if (!menu || !settings) return null
   const img = assetUrl(menu.assets[item.thumbnailAssetId ?? ''])
   const r = menu.restaurant
   return (
-    <button
-      type="button"
+    // A div acting as a button, so the "+ Add" button can sit inside it
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className={`group overflow-hidden rounded-2xl bg-ink-800 text-left transition-transform active:scale-[0.98] ${item.isAvailable ? '' : 'opacity-50'}`}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())}
+      className={`group relative cursor-pointer overflow-hidden rounded-2xl bg-ink-800 text-left transition-transform active:scale-[0.98] ${item.isAvailable ? '' : 'opacity-50'}`}
       data-testid="item-card"
     >
       <div className="relative aspect-[4/3] bg-ink-700">
@@ -27,6 +33,11 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: { item: MenuIte
         )}
         {item.modelAssetId && (
           <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white">3D</span>
+        )}
+        {ordering && (
+          <div className="absolute bottom-3 right-3">
+            <AddControl item={item} />
+          </div>
         )}
       </div>
       <div className="space-y-1.5 p-4">
@@ -46,6 +57,6 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: { item: MenuIte
         </div>
         {!item.isAvailable && <p className="text-sm font-medium text-chili">{t(lang, 'unavailable')}</p>}
       </div>
-    </button>
+    </div>
   )
 })

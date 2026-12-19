@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect } from 'react'
 import { useApp } from './store/appStore'
 import { BootScreen, ErrorScreen } from './system/SystemScreens'
 import { CustomerApp } from './customer/CustomerApp'
+import { KitchenApp } from './kitchen/KitchenApp'
+import { useBackButton, useKiosk, useScreenMode } from './kiosk/useKiosk'
 
 // Admin code is only loaded after the hidden long-press, never for customers
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -13,6 +15,9 @@ export default function App() {
   useEffect(() => {
     void boot()
   }, [boot])
+  useKiosk()
+  useScreenMode()
+  useBackButton()
 
   // A preview left alone must not leave the Admin panel one tap away: it locks when the menu goes idle.
   const idleSec = settings?.['kiosk.idleTimeoutSec'] ?? 90
@@ -36,7 +41,7 @@ export default function App() {
   return (
     <>
       <Suspense fallback={<BootScreen />}>
-        {mode === 'admin' ? <AdminApp /> : <CustomerApp />}
+        {mode === 'admin' ? <AdminApp /> : mode === 'customer' && settings?.['device.role'] === 'kitchen' ? <KitchenApp /> : <CustomerApp />}
         {mode === 'preview' && (
           <button
             onClick={endPreview}
