@@ -6,7 +6,7 @@ import { prepareDatabase } from '../data/db'
 import { loadSettings, saveSetting, type Settings } from '../data/settings'
 import { setItemFlags } from '../data/repos/adminRepo'
 import { setPin, staffPin } from '../data/auth'
-import { createTableOrder, getOrder, listOrders, OrderError, updateOrder } from './orders'
+import { createTableOrder, getOrder, listOrders, OrderError, pruneOrders, updateOrder } from './orders'
 import { makeKitchenHandler } from './kitchen'
 import { makePairingKey, sameKey } from './protocol'
 import { pingKitchen, sendOrder, syncWithKitchen } from './tableSync'
@@ -50,6 +50,16 @@ describe('orders on the table tablet', () => {
     expect(o.subtotalMinor).toBe(2 * 24900 + o.lines[1].priceMinor)
     expect(o.orderNo).toBe(1)
     expect((await order()).orderNo).toBe(2)
+  })
+
+  it('removes orders older than 30 days, with their lines', async () => {
+    const old = await order()
+    const recent = await order()
+    await table.transaction((tx) => tx.run("UPDATE orders SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = ?", [old.id]))
+    await pruneOrders(table)
+    expect(await getOrder(table, old.id)).toBeUndefined()
+    expect(await getOrder(table, recent.id)).toBeDefined()
+    expect(await table.query('SELECT id FROM order_items WHERE order_id = ?', [old.id])).toEqual([])
   })
 
   it('refuses sold-out dishes, empty orders and silly quantities', async () => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
@@ -16,7 +16,8 @@ let loader: GLTFLoader | null = null
 function getLoader(): GLTFLoader {
   if (loader) return loader
   const draco = new DRACOLoader()
-  draco.setDecoderPath('./decoders/draco/') // bundled in the APK, never from a CDN
+  // glTF-only decoder that Vite bundles from the three package: in the APK, never from a CDN
+  draco.setDecoderPath(DRACO_GLTF_CONFIG)
   loader = new GLTFLoader()
   loader.setDRACOLoader(draco)
   loader.setMeshoptDecoder(MeshoptDecoder)

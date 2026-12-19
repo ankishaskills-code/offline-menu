@@ -1,6 +1,10 @@
 import { Capacitor } from '@capacitor/core'
 import type { Asset } from './types'
 import type { FileStore, FileWriter } from './package/fileStore'
+import { mimeForPath } from './package/format'
+
+/** Browser only: a blob needs its type (an SVG without one does not show in <img>). */
+const typedUrl = (path: string, blob: Blob) => URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: mimeForPath(path) }))
 
 /**
  * Where files live:
@@ -24,7 +28,7 @@ export async function initStorage(): Promise<void> {
     return
   }
   if (typeof indexedDB === 'undefined') return
-  for (const [path, blob] of await idbAll()) webUrls.set(path, URL.createObjectURL(blob))
+  for (const [path, blob] of await idbAll()) webUrls.set(path, typedUrl(path, blob))
 }
 
 export function assetUrl(asset: Asset | undefined | null): string | null {
@@ -41,7 +45,7 @@ export async function writeDeviceFile(relPath: string, blob: Blob): Promise<void
     await idbPut(relPath, blob)
     const old = webUrls.get(relPath)
     if (old) URL.revokeObjectURL(old)
-    webUrls.set(relPath, URL.createObjectURL(blob))
+    webUrls.set(relPath, typedUrl(relPath, blob))
     return
   }
   const { Filesystem, Directory } = await import('@capacitor/filesystem')

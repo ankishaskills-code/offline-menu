@@ -1,6 +1,8 @@
 # Tablet Menu — Offline 3D Restaurant Menu for Android tablets
 
 A full-screen restaurant menu that runs on Android tablets with **no internet**.
+
+**Restaurant owners and staff:** read the [Owner Guide (PDF)](docs/Owner-Guide.pdf).
 Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 
 ## Status
@@ -13,7 +15,7 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 4. Admin panel | PIN, menu editing, photos, models, branding, ordering switcher | ✅ Done |
 | 5. Import/export | ZIP menu packages, USB, backups, restore | ✅ Done |
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | ✅ Done |
-| 7. Release | Performance, signed APK, owner guide | Next |
+| 7. Release | Performance, signed APK, owner guide | ✅ Done (1.0.0) |
 
 ## How offline works
 
@@ -45,7 +47,8 @@ src/
   native/          wrappers for the Android plugins (Kiosk, Lan)
   i18n/            English + Hindi interface text
   store/           app state (zustand)
-tools/             demo image generator
+tools/             demo images, owner-guide screenshots and PDF
+docs/              Owner Guide (PDF + its HTML source)
 e2e/               offline browser tests (menu, Admin, packages, ordering)
 android/           Capacitor Android project
 ```
@@ -83,8 +86,61 @@ npm run test:ordering  # two tablets: pairing, cart, waiter PIN, kitchen ticket,
 ```
 
 ```bash
+npm run test:perf      # 200-dish menu on a 4× slower CPU: start-up, scrolling, 3D, memory budgets
+```
+
+```bash
 npm run apk:debug      # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+```bash
+npm run apk:release    # signed → android/app/build/outputs/apk/release/app-release.apk
+```
+
+## Release APK
+
+The version comes from `package.json` (`1.2.3` → versionName 1.2.3, versionCode 10203).
+For an update, raise the version in `package.json` and `src/lib/version.ts`, then build.
+
+Signing uses `android/keystore.properties`, which is **never committed** (it is in `.gitignore`,
+like the key file itself):
+
+```properties
+storeFile=../release-key/tablet-menu-release.jks
+storePassword=…
+keyAlias=tablet-menu
+keyPassword=…
+```
+
+Keep two safe copies of the key file and its passwords. Every update must be signed with the
+same key, or Android refuses to install it over the old app (the tablet would need an
+uninstall, which deletes the menu; a menu package brings it back). Without
+`keystore.properties`, `apk:release` builds an unsigned APK.
+
+Release builds include only ARM libraries (all restaurant tablets); debug builds keep x86 for
+emulators. Code shrinking (R8) is off on purpose: the encrypted SQLite library looks up its
+Java classes from native code, and shrinking could break that on a device.
+
+## Performance
+
+`npm run test:perf` builds a 200-dish menu with a separate 1600×1200 JPEG photo per dish
+(a 28 MB package), imports it, and measures the guest menu with Chrome's CPU slowed 4×.
+Last run:
+
+| Measure | Result | Budget |
+|---|---|---|
+| App opened → welcome screen | 0.9 s | ≤ 4 s |
+| Tap → 200 dishes on screen | 0.8 s | ≤ 2.5 s |
+| Scrolling the whole menu | 55 fps (worst 49) | ≥ 40 |
+| Tap a dish → its page | 0.3 s | ≤ 1.2 s |
+| Search | 0.1 s | ≤ 0.8 s |
+| 3D viewer, first open / again | 3.1 s / 2.2 s | ≤ 8 s |
+| JavaScript memory after all of it | 11 MB | ≤ 160 MB |
+| Import of the 28 MB package | 3.3 s | — |
+
+Menu cards use 480×360 copies of photos with lazy loading, so a long menu keeps memory low.
+This is a desktop Chromium with software graphics, not a real tablet; check the timings on
+the cheapest tablet the restaurant will use.
 
 ## 3D viewer
 
@@ -190,7 +246,7 @@ Styling uses Tailwind CSS v3 (not v4, which needs Chrome 111+), the build target
 and newer CSS such as `color-mix()` is avoided, so tablets whose Android System WebView
 never gets updated still render correctly.
 
-## Tablet checklist (Phases 1–6)
+## Tablet checklist (Phases 1–7)
 
 Install the APK (`adb install app-debug.apk` or copy it to the tablet and open it).
 
@@ -225,3 +281,7 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
     tablet shows "Ready" within 10 seconds.
 22. Turn the router off, place another order → "The kitchen is not answering yet. We keep trying" → router on →
     the order arrives by itself.
+23. Install the **release** APK (after uninstalling any debug build, menu exported first) →
+    import the menu package → everything is back.
+24. Build a newer release with the same key, install it over the top → the menu, PIN and
+    settings are kept.

@@ -33,3 +33,6 @@ e2e/out
 *.jks
 apk/
 demo-video/
+# Release signing key and its passwords: keep a safe copy, never commit
+android/keystore.properties
+release-key/

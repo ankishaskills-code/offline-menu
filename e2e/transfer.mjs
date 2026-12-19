@@ -121,6 +121,14 @@ await tid('admin-tab-items').click()
 await paneer().filter({ hasText: 'Sold out' }).waitFor()
 if ((await page.getByTestId('admin-item-open').count()) !== 21) fail('menu changed after a failed import')
 
+// Imported photos and the logo show on the guest menu
+await tid('admin-preview').click()
+if (await tid('welcome').count()) await tid('welcome').click()
+await tid('home').waitFor()
+await page.waitForTimeout(1500)
+const broken = await page.$$eval('img', (imgs) => imgs.filter((i) => i.complete && i.naturalWidth === 0).length)
+if (broken) fail(`${broken} imported pictures do not show`)
+
 if (external.length) fail(`app tried to reach the internet: ${external.join(', ')}`)
 if (errors.length) fail(`console errors: ${errors.join(' | ')}`)
 console.log(process.exitCode ? 'Transfer test FAILED' : 'Transfer test passed: export → change → import → restore backup, damaged and non-ZIP files refused, 0 external requests')

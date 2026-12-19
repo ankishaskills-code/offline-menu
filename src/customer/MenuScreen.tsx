@@ -150,7 +150,7 @@ export function MenuScreen() {
           )}
         </div>
 
-        <main ref={scrollRef} className="scroll-y relative flex-1 px-6 pb-10">
+        <main ref={scrollRef} className="scroll-y relative flex-1 px-6 pb-10" data-testid="menu-scroll">
           {sections.length === 0 ? (
             <div className="flex flex-col items-center gap-4 py-24 text-center">
               <p className="text-lg text-muted">{t(lang, 'noResults')}</p>

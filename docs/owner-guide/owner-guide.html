@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tablet Menu — Owner Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif; color: #1d1a16; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4mm; letter-spacing: -0.5px; }
+  h2 { font-size: 15pt; margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid #c9a96a; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  b, strong { color: #000; }
+  .btn { display: inline-block; padding: 0 1.8mm; border-radius: 1.5mm; background: #f1e6cf; border: 1px solid #d8c39a; font-weight: 600; font-size: 9.5pt; white-space: nowrap; }
+  section { margin-bottom: 7mm; }
+  section.first { break-after: page; }
+  h2 { break-before: auto; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; width: 76%; }
+  .row figure, .cover figure { width: auto; }
+  figure img { width: 100%; border-radius: 2mm; border: 1px solid #ddd; display: block; }
+  figure.half { width: 48%; }
+  figcaption { font-size: 8.5pt; color: #6b6257; margin-top: 1mm; }
+  .row { display: flex; gap: 4mm; align-items: flex-start; }
+  .row > * { flex: 1; }
+  .note, .warn, .tip { border-radius: 2mm; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .note { background: #f4efe4; border-left: 4px solid #c9a96a; }
+  .warn { background: #fdecea; border-left: 4px solid #d0453a; }
+  .tip { background: #e9f5ec; border-left: 4px solid #3a9a5b; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #ddd2bf; padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: #f4efe4; }
+  code { font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f1efe9; padding: 0.3mm 1mm; border-radius: 1mm; }
+  pre { font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #1d1a16; color: #f3e9d6; padding: 3mm; border-radius: 2mm; white-space: pre-wrap; break-inside: avoid; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .sub { font-size: 13pt; color: #6b6257; margin-bottom: 8mm; }
+  .cover .meta { margin-top: 8mm; font-size: 9.5pt; color: #6b6257; }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc li { break-inside: avoid; }
+  .check li { list-style: none; margin-left: -5mm; }
+  .check li::before { content: "☐  "; }
+</style>
+</head>
+<body>
+
+<section class="first cover">
+  <h1>Tablet Menu</h1>
+  <div class="sub">Owner Guide — restaurant malik aur staff ke liye<br>Offline 3D menu · Android tablet · Version 1.0.0</div>
+  <figure><img src="img/menu-en.jpg" alt=""></figure>
+  <ol class="toc">
+    <li>Pehli baar setup</li>
+    <li>Guest menu kaise chalta hai</li>
+    <li>Admin kholna (PIN)</li>
+    <li>Dishes, photos aur 3D badalna</li>
+    <li>Backup aur doosra tablet (USB)</li>
+    <li>Ordering (waiter / kitchen tablet)</li>
+    <li>Kiosk lock aur screen</li>
+    <li>App update karna</li>
+    <li>Problem aaye to</li>
+    <li>Rozana checklist</li>
+  </ol>
+  <div class="meta">Yeh app internet ke bina chalta hai. Menu, photos, 3D models aur orders sirf aapke tablet aur aapke restaurant ke Wi-Fi par rehte hain — koi cloud, koi account nahi.</div>
+</section>
+
+<section>
+  <h2>1. Pehli baar setup</h2>
+  <h3>Kya chahiye</h3>
+  <ul>
+    <li>Android tablet: <b>Android 9 ya naya</b>, kam se kam <b>3 GB RAM</b>, ARM chip (lagbhag saare tablets). Landscape mein chalta hai.</li>
+    <li>APK file: <code>tablet-menu-1.0.0.apk</code> (pendrive, USB cable ya WhatsApp se tablet par copy karein).</li>
+    <li>Ordering use karna hai to: restaurant ka ek Wi-Fi router (internet zaroori nahi).</li>
+  </ul>
+  <h3>Install karna</h3>
+  <ol>
+    <li>APK file tablet par kholo. Android puchega "Install unknown apps" — us app ke liye <b>Allow</b> karo (Files / Chrome / WhatsApp, jisse khola).</li>
+    <li><span class="btn">Install</span> dabao, phir <span class="btn">Open</span>.</li>
+    <li>Welcome screen par restaurant ka naam dikhega. Demo menu ("The Saffron Table") pehle se bhara hota hai — apni dishes daalte hi woh hat jaata hai.</li>
+    <li>Agar internet nahi chahiye to tablet ko <b>Airplane Mode</b> mein daal do. App poora chalega.</li>
+  </ol>
+  <figure class="half"><img src="img/welcome.jpg" alt=""><figcaption>Welcome screen. Guest kahin bhi tap kare to menu khulta hai.</figcaption></figure>
+  <div class="warn"><b>Purana test APK laga hai?</b> (Phase 1–6 wale "debug" APK) — naya release APK us par seedha install nahi hoga kyunki woh alag key se bana hai. Pehle purane app se <b>Backup &amp; USB → Export menu</b> karke .zip pendrive par rakh lo, phir purana app uninstall karo, naya install karo aur .zip import kar do (Section 5).</div>
+  <h3>Setup ke 5 kaam (10 minute)</h3>
+  <ol>
+    <li><b>Admin PIN</b> banao aur <b>recovery code</b> kaagaz par likh ke safe rakho (Section 3).</li>
+    <li><b>Branding</b>: restaurant ka naam, tagline, logo aur currency (₹ default).</li>
+    <li><b>Dishes</b>: apni categories aur dishes daalo, photo lagao (Section 4).</li>
+    <li><b>Backup</b>: menu export karke pendrive par rakho (Section 5).</li>
+    <li><b>Kiosk</b>: Screen pinning on rakho taaki guest app se bahar na jaa sake (Section 7).</li>
+  </ol>
+</section>
+
+<section>
+  <h2>2. Guest menu kaise chalta hai</h2>
+  <div class="row">
+    <figure><img src="img/menu-en.jpg" alt=""><figcaption>Left: categories. Upar: search aur filters (Veg only, Non-veg, Bestsellers, Mild).</figcaption></figure>
+    <figure><img src="img/menu-hi.jpg" alt=""><figcaption>Neeche <b>हिं</b> dabao — poora menu Hindi mein.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Dish par tap</b> → badi photo, price, teekhapan 🌶, banne ka time, ingredients aur allergens. Side swipe ya ‹ › se agli dish.</li>
+    <li>Garam dishes (jaise Masala Dosa) par photo ke upar <b>bhaap (steam)</b> uthti dikhti hai.</li>
+    <li><span class="btn">View in 3D</span> → dish 3D mein ghoomti hai. Ungli se ghumao, do ungli se zoom karo.</li>
+    <li>Sold out dish par "Not available today" likha aata hai.</li>
+    <li>Tablet <b>90 second</b> chhoda to apne aap welcome screen par English mein laut aata hai (agle guest ke liye). Yeh time Settings mein badal sakte ho.</li>
+  </ul>
+  <div class="row">
+    <figure><img src="img/detail-dosa-steam.jpg" alt=""><figcaption>Dish page, bhaap ke saath.</figcaption></figure>
+    <figure><img src="img/viewer-dosa.jpg" alt=""><figcaption>3D view.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>3. Admin kholna (PIN)</h2>
+  <ol>
+    <li>Menu screen par upar-left <b>logo ko 3 second dabaye rakho</b>.</li>
+    <li>Pehli baar: 4–8 ankon ka <b>Admin PIN</b> banao, dobara daalo.</li>
+    <li>Ek <b>recovery code</b> dikhega. Ise <b>kaagaz par likh lo</b> aur tablet se door safe jagah rakho. PIN bhoolne par sirf yahi kaam aata hai.</li>
+    <li>Agli baar logo dabao → PIN daalo → Admin khul jaata hai.</li>
+  </ol>
+  <div class="row">
+    <figure><img src="img/guide-pin-setup.jpg" alt=""><figcaption>PIN banana.</figcaption></figure>
+    <figure><img src="img/admin-recovery.jpg" alt=""><figcaption>Recovery code — likh lo!</figcaption></figure>
+  </div>
+  <ul>
+    <li>Galat PIN 5 baar → 5 minute ke liye lock.</li>
+    <li>Admin <b>5 minute</b> bina chhue pada rahe to apne aap lock ho jaata hai.</li>
+    <li>Kaam khatam: hamesha <span class="btn">🔒 Lock &amp; exit</span> dabao.</li>
+    <li><span class="btn">👁 Preview menu</span> se dekh lo guest ko kaisa dikhega.</li>
+    <li>PIN badalna: Settings → <b>Admin PIN</b> (naya recovery code bhi milega, purana band).</li>
+  </ul>
+</section>
+
+<section>
+  <h2>4. Dishes, photos aur 3D badalna</h2>
+  <figure><img src="img/admin-dishes.jpg" alt=""><figcaption>Admin → Dishes. Har dish par In stock / Sold out, Shown / Hidden, upar-neeche ka kram, aur delete.</figcaption></figure>
+  <h3>Roz ka kaam</h3>
+  <table>
+    <tr><th>Kaam</th><th>Kaise</th></tr>
+    <tr><td>Dish khatam ho gayi</td><td><span class="btn">In stock</span> dabao → <b>Sold out</b>. Kal wapas dabao.</td></tr>
+    <tr><td>Dish kuch din ke liye hatani hai</td><td><span class="btn">Shown</span> → <b>Hidden</b>. Dish save rehti hai, guest ko nahi dikhti.</td></tr>
+    <tr><td>Price badalna</td><td>Dish ke naam par tap → Price → <span class="btn">Save</span>.</td></tr>
+    <tr><td>Menu mein kram badalna</td><td>▲ ▼ teer.</td></tr>
+  </table>
+  <h3>Nayi dish</h3>
+  <ol>
+    <li><span class="btn">+ Add dish</span> → naam (English, aur chaho to Hindi), category, price.</li>
+    <li>Veg / Non-veg, teekhapan, time, kitne log.</li>
+    <li><b>Photos</b>: gallery ya camera se (6 tak). Pehli photo menu card par aati hai. Badi photo apne aap chhoti ho jaati hai.</li>
+    <li><b>3D model</b> (zaroori nahi): <code>.glb</code> file, 10 MB se kam best. "Steam" chuno garam dishes ke liye.</li>
+    <li><span class="btn">Save</span> → <span class="btn">Preview menu</span> se check karo.</li>
+  </ol>
+  <figure class="half"><img src="img/admin-editor.jpg" alt=""><figcaption>Dish editor.</figcaption></figure>
+  <div class="tip"><b>Categories</b> tab: nayi category, naam, kram. Khali category guest ko nahi dikhti. <b>Branding</b> tab: naam, tagline, logo, rang, currency.</div>
+</section>
+
+<section>
+  <h2>5. Backup aur doosra tablet (USB / pendrive)</h2>
+  <figure><img src="img/transfer.jpg" alt=""><figcaption>Admin → Backup &amp; USB.</figcaption></figure>
+  <h3>Backup lena (har hafte, aur bade badlaav ke baad)</h3>
+  <ol>
+    <li><span class="btn">⬇ Export menu (.zip)</span> dabao.</li>
+    <li>Android puchega kahan save karein: <b>Downloads</b> chuno (phir USB cable se computer par copy) ya seedha <b>USB pendrive</b> (OTG) chuno.</li>
+    <li>Ek <code>.zip</code> file banti hai — usme saari dishes, photos, 3D aur settings hain.</li>
+  </ol>
+  <h3>Doosre tablet par wahi menu</h3>
+  <ol>
+    <li>Doosre tablet par app install karo, Admin PIN banao.</li>
+    <li>Backup &amp; USB → <span class="btn">⬆ Choose a menu package…</span> → .zip chuno.</li>
+    <li>App poori file check karke report dikhata hai (kitni dishes, photos). <span class="btn">Replace my menu</span> → confirm.</li>
+  </ol>
+  <figure class="half"><img src="img/transfer-report.jpg" alt=""><figcaption>Import se pehle report. Kuch bhi badalne se pehle poori file check hoti hai.</figcaption></figure>
+  <div class="note">Har import se <b>pehle</b> app apne aap purane menu ka backup bana leta hai ("Backups on this tablet", aakhri 10). Galti ho gayi to wahan <span class="btn">Restore</span> dabao. Toota hua ya galat file ho to menu bilkul nahi badalta.</div>
+  <div class="warn">Tablet kho gaya ya reset hua to us par rakhe backups bhi chale jaate hain. Isliye .zip ki ek copy <b>pendrive / computer</b> par zaroor rakho.</div>
+</section>
+
+<section>
+  <h2>6. Ordering (waiter ya kitchen tablet)</h2>
+  <p>Default mein ordering <b>band</b> hai — app sirf menu dikhata hai. Chalu karne ke liye: Admin → Settings → <b>Ordering</b>.</p>
+  <figure class="half"><img src="img/guide-ordering.jpg" alt=""><figcaption>Settings → Ordering.</figcaption></figure>
+  <table>
+    <tr><th>Mode</th><th>Kya hota hai</th><th>Kab chunein</th></tr>
+    <tr><td><b>Waiter confirms (PIN)</b></td><td>Guest order banata hai, waiter aakar tablet par <b>waiter PIN</b> daalta hai.</td><td>Kitchen tablet nahi hai; waiter kitchen ko batata hai.</td></tr>
+    <tr><td><b>Straight to kitchen tablet</b></td><td>Order seedha Wi-Fi se kitchen ke tablet par.</td><td>Self-service / bharose wali jagah.</td></tr>
+    <tr><td><b>Waiter confirms, then kitchen tablet</b></td><td>Waiter PIN ke baad order kitchen tablet par.</td><td><b>Sabse surakshit</b> — galat order kitchen tak nahi jaata.</td></tr>
+  </table>
+  <h3>Har table tablet par</h3>
+  <ol>
+    <li><b>Allow ordering</b> on. Mode chuno.</li>
+    <li><b>Table name</b> likho (jaise T4) — kitchen ticket par yahi aata hai.</li>
+    <li><b>Waiter PIN</b> set karo (Admin PIN se alag; sirf waiters ko batao).</li>
+  </ol>
+  <h3>Guest ka order</h3>
+  <div class="row">
+    <figure><img src="img/order-cart.jpg" alt=""><figcaption>Dish par <b>+ Add</b> → <b>Your order</b> → note (jaise "less spicy") → <b>Place order</b>.</figcaption></figure>
+    <figure><img src="img/order-confirm.jpg" alt=""><figcaption>Waiter aakar PIN daalta hai. Guest <b>Change order</b> se wapas ja sakta hai.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>6. Ordering — kitchen tablet</h2>
+  <h3>Kitchen tablet banana (ek baar)</h3>
+  <ol>
+    <li>Kitchen wale tablet aur saare table tablets <b>ek hi Wi-Fi</b> se jude hon (internet zaroori nahi).</li>
+    <li>Kitchen tablet: Admin → Settings → Ordering → This tablet is <span class="btn">Kitchen screen</span> → <span class="btn">Lock &amp; exit</span>.</li>
+    <li>Screen par ek <b>pairing key</b> dikhegi (jaise <code>RDA4-BCFC</code>). <span class="btn">📶 Receiving orders</span> dabake bhi dekh sakte ho.</li>
+    <li>Har table tablet: Settings → Ordering → Kitchen tablet → <span class="btn">🔍 Find kitchen</span> → kitchen chuno → pairing key daalo → <span class="btn">Connect</span> → "Connected" aana chahiye.</li>
+  </ol>
+  <figure><img src="img/kitchen.jpg" alt=""><figcaption>Kitchen screen: New → Preparing → Ready. Naya order aate hi ghanti bajti hai.</figcaption></figure>
+  <h3>Kitchen mein roz</h3>
+  <ul>
+    <li>Naya ticket <b>New</b> mein: <span class="btn">Start cooking</span> → <b>Preparing</b> mein → <span class="btn">Ready ✓</span> → <b>Ready</b> mein → serve karke <span class="btn">Served</span>.</li>
+    <li>Guest ke tablet par status 10 second mein badal jaata hai ("Ready").</li>
+    <li>Order cancel: ticket par ✕ → confirm.</li>
+    <li>Kitchen screen <b>hamesha on</b> rehti hai. Charger laga ke rakho.</li>
+  </ul>
+  <figure class="half"><img src="img/order-placed.jpg" alt=""><figcaption>Guest ko ticket number dikhta hai.</figcaption></figure>
+  <div class="note"><b>Wi-Fi chala gaya?</b> Order table tablet par ruka rehta hai aur har 10 second mein dobara bhejne ki koshish hoti hai. Guest ko "The kitchen is not answering yet" dikhta hai — waiter ko bula lena. Wi-Fi aate hi order apne aap chala jaata hai, dobara dabane ki zaroorat nahi.</div>
+  <div class="tip">Router mein kitchen tablet ko <b>fixed IP</b> (DHCP reservation) de do to connection kabhi nahi tootega. Na bhi do to app kitchen ko apne aap dhoondh leta hai.</div>
+</section>
+
+<section>
+  <h2>7. Kiosk lock aur screen</h2>
+  <figure class="half"><img src="img/guide-kiosk.jpg" alt=""><figcaption>Settings → Kiosk.</figcaption></figure>
+  <table>
+    <tr><th>Lock</th><th>Kya karta hai</th></tr>
+    <tr><td><b>Off</b></td><td>Normal app. Home / Back kaam karte hain.</td></tr>
+    <tr><td><b>Screen pinning</b> (default)</td><td>Full screen, Back se bahar nahi ja sakte, app "pin" ho jaata hai. Lock karte waqt Android ek chhota sa notice dikhata hai — <b>Got it</b> dabao. Admin khulte hi pin hat jaata hai (photo chunne ke liye), lock karte hi wapas.</td></tr>
+    <tr><td><b>Full kiosk</b></td><td>Koi notice nahi, PIN ke bina bilkul bahar nahi, tablet restart hone par app apne aap khulta hai. Ek baar computer se setup chahiye (neeche).</td></tr>
+  </table>
+  <h3>Full kiosk setup (ek baar, technical banda kare)</h3>
+  <ol>
+    <li>Tablet ko <b>factory reset</b> karo aur setup mein <b>Google account mat jodo</b>.</li>
+    <li>Settings → About tablet → Build number par 7 baar tap → Developer options → <b>USB debugging</b> on.</li>
+    <li>App install karo. Computer par Android "platform-tools" (adb) chahiye. USB cable lagake chalao:</li>
+  </ol>
+  <pre>adb shell dpm set-device-owner app.tabletmenu.offline/.KioskAdminReceiver</pre>
+  <ol start="4">
+    <li>"Success" aaye to app mein Kiosk → <span class="btn">Full kiosk</span> chuno.</li>
+    <li>Hatana ho (tablet bechna / app uninstall): Kiosk → <b>Remove device owner</b>, phir normal uninstall.</li>
+  </ol>
+  <p><b>Maintenance</b>: <span class="btn">Leave kiosk for maintenance</span> se thodi der ke liye lock hat jaata hai. Haath se unpin: Back aur Overview (□) button saath mein dabaye rakho.</p>
+  <h3>Screen</h3>
+  <figure class="half"><img src="img/guide-screen.jpg" alt=""><figcaption>Settings → Screen: hamesha on, sirf restaurant khulne ke time on (raat 12 ke baad band hone wala time bhi chalta hai), ya kuch minute khali rehne par dim.</figcaption></figure>
+</section>
+
+<section>
+  <h2>8. App update karna</h2>
+  <ol>
+    <li>Pehle <b>Export menu</b> se backup le lo (sirf savdhani ke liye).</li>
+    <li>Naya APK tablet par kholo → <span class="btn">Update</span>. <b>Uninstall mat karo</b> — update mein menu, photos, PIN sab bache rehte hain.</li>
+    <li>Kiosk "Screen pinning" on ho to pehle Admin kholo (pin hat jaata hai), phir update karo.</li>
+  </ol>
+  <div class="warn"><b>Release key sambhal ke rakho.</b> Har naya APK usi signing key (<code>tablet-menu-release.jks</code> + passwords) se banna chahiye. Key kho gayi to naya APK purane ke upar install nahi hoga — har tablet par uninstall karke menu dobara import karna padega. Key ki 2 copy rakho (pendrive + Google Drive / email). Ise GitHub par kabhi mat daalna.</div>
+
+  <h2 style="margin-top:8mm">9. Problem aaye to</h2>
+  <table>
+    <tr><th>Problem</th><th>Kya karein</th></tr>
+    <tr><td>Admin PIN bhool gaye</td><td>Logo dabao → <span class="btn">Forgot PIN?</span> → recovery code daalo → naya PIN. Recovery code bhi kho gaya: app ka data clear / reinstall karna padega — phir pendrive wala .zip import karo.</td></tr>
+    <tr><td>"Locked, try again in 5 minutes"</td><td>5 galat PIN ke baad. 5 minute ruko.</td></tr>
+    <tr><td>Guest app se bahar chala gaya</td><td>Kiosk → Screen pinning on hai? Lock &amp; exit ke baad Android ke notice par <b>Got it</b> dabaya? Pakka lock chahiye to Full kiosk.</td></tr>
+    <tr><td>Kitchen tablet nahi mil raha</td><td>Dono ek hi Wi-Fi par? Kitchen tablet par Admin band hai (Admin khula ho to orders nahi aate)? Router ka "AP / client isolation" band hona chahiye. Address haath se daal ke <span class="btn">Test connection</span>.</td></tr>
+    <tr><td>"Wrong pairing key"</td><td>Kitchen screen par dikh rahi key dobara daalo. Kitchen par "Make a new pairing key" kiya tha to har table par nayi key daalni hogi.</td></tr>
+    <tr><td>3D model nahi khulta / slow</td><td>File .glb ho, 10 MB se kam, 50,000 triangles se kam. Bade model ko compress karo.</td></tr>
+    <tr><td>Import "damaged" bolta hai</td><td>File poori copy nahi hui. Pendrive se dobara copy karo. Aapka menu nahi badla.</td></tr>
+    <tr><td>Tablet garam / battery</td><td>Screen → "On during opening hours" ya "Dim when idle" chuno; Settings → 3D viewer → "Rotate dishes slowly by themselves" band kar sakte ho.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>10. Rozana checklist</h2>
+  <h3>Restaurant khulte waqt</h3>
+  <ul class="check">
+    <li>Saare tablets charge hain, welcome screen par hain.</li>
+    <li>Aaj jo dishes nahi hain unhe <b>Sold out</b> karo.</li>
+    <li>Ordering on hai to: kitchen tablet on, "Receiving orders", ek test order bhejke cancel karo.</li>
+  </ul>
+  <h3>Din mein</h3>
+  <ul class="check">
+    <li>Dish khatam → Sold out.</li>
+    <li>Admin ke baad hamesha <b>Lock &amp; exit</b>.</li>
+  </ul>
+  <h3>Band karte waqt</h3>
+  <ul class="check">
+    <li>Kitchen screen par koi order "New / Preparing" mein atka to nahi?</li>
+    <li>Kal ke liye Sold out wali dishes wapas <b>In stock</b>.</li>
+    <li>Tablets charging par.</li>
+  </ul>
+  <h3>Har hafte</h3>
+  <ul class="check">
+    <li>Export menu → .zip pendrive / computer par.</li>
+  </ul>
+  <div class="note" style="margin-top:8mm"><b>Privacy:</b> App kisi server ko kuch nahi bhejta. Orders sirf restaurant ke Wi-Fi par table aur kitchen tablet ke beech jaate hain, pairing key ke saath. 30 din se purane orders apne aap mit jaate hain.</div>
+</section>
+
+</body>
+</html>

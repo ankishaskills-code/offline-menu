@@ -4,6 +4,7 @@ import { loadMenu } from '../data/repos/menuRepo'
 import { loadSettings, saveSetting, type Settings } from '../data/settings'
 import { uuid } from '../lib/util'
 import { initStorage } from '../data/storage'
+import { pruneOrders } from '../ordering/orders'
 import type { Lang, Menu } from '../data/types'
 
 interface AppState {
@@ -59,6 +60,8 @@ export const useApp = create<AppState>((set, get) => ({
           await saveSetting(db, key, settings[key])
         }
       }
+      // Orders older than 30 days are cleared so the tablet stays fast for years
+      await pruneOrders(db).catch((err) => console.warn('Could not clear old orders', err))
       document.documentElement.lang = settings['ui.defaultLanguage']
       set({ menu, settings, lang: settings['ui.defaultLanguage'], status: 'ready' })
     } catch (err) {

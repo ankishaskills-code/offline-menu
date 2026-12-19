@@ -1,7 +1,7 @@
 {
   "name": "tablet-menu",
   "private": true,
-  "version": "0.6.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,9 +13,11 @@
     "test:admin": "vite build && node e2e/admin.mjs",
     "test:transfer": "vite build && node e2e/transfer.mjs",
     "test:ordering": "vite build && node e2e/ordering.mjs",
+    "test:perf": "vite build && node e2e/perf.mjs",
     "images:demo": "node tools/gen-demo-images.mjs",
     "android:sync": "vite build && cap sync android",
-    "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "apk:release": "npm run android:sync && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",
