@@ -124,7 +124,12 @@ export async function replaceMenu(tx: Tx, input: MenuData, resolveAsset: AssetRe
   if (problems.length) throw new Error(`Menu data has problems:\n${problems.join('\n')}`)
 
   const now = nowIso()
-  await tx.exec('DELETE FROM item_images; DELETE FROM item_ingredients; DELETE FROM item_allergens; DELETE FROM items; DELETE FROM categories;')
+  // One statement per call: on the tablet, exec() runs only the first statement of a line
+  // ("a; b; c" deletes from item_images only), and the category inserts below then failed
+  // with "UNIQUE constraint failed: categories.id" whenever a menu was already there.
+  for (const table of ['item_images', 'item_ingredients', 'item_allergens', 'items', 'categories']) {
+    await tx.run(`DELETE FROM ${table}`)
+  }
 
   const r = data.restaurant
   const logoId = r.logo ? await resolveAsset(tx, r.logo, 'logo') : null

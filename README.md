@@ -17,6 +17,7 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | ✅ Done |
 | 7. Release | Performance, signed APK, owner guide | ✅ Done (1.0.0) |
 | 8. All-3D update | 3D models for all 21 demo dishes, dishes turn 360° on the menu cards, no kiosk lock before an Admin PIN | ✅ Done (1.1.0) |
+| 8.1 Fix | App no longer fails to start ("UNIQUE constraint failed: categories.id") when updating from 1.0.0; importing or restoring a menu over an existing one works on the tablet | ✅ Done (1.1.1) |
 
 ## How offline works
 
