@@ -5,6 +5,7 @@ import type { MenuItem } from '../data/types'
 import { formatPrice } from '../lib/util'
 import { useApp } from '../store/appStore'
 import { DietMark, SpiceLevel } from './DietMark'
+import { SpinningDish } from './SpinningDish'
 import { AddControl } from './ordering/AddControl'
 import { useOrderingOn } from './ordering/useOrdering'
 
@@ -13,6 +14,7 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: { item: MenuIte
   const ordering = useOrderingOn()
   if (!menu || !settings) return null
   const img = assetUrl(menu.assets[item.thumbnailAssetId ?? ''])
+  const model = item.modelAssetId ? menu.assets[item.modelAssetId] : undefined
   const r = menu.restaurant
   return (
     // A div acting as a button, so the "+ Add" button can sit inside it
@@ -26,6 +28,7 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: { item: MenuIte
     >
       <div className="relative aspect-[4/3] bg-ink-700">
         {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+        {model && settings['menu.spinCards'] && <SpinningDish asset={model} config={item.modelConfig} turn={settings['viewer.autoRotate']} />}
         {item.isBestseller && (
           <span className="absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide text-white" style={{ background: r.accentColor }}>
             ★ {t(lang, 'bestseller')}

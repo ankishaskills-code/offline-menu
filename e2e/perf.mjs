@@ -157,7 +157,16 @@ await tid('toast').filter({ hasText: 'Menu imported' }).waitFor({ timeout: 18000
 const importMs = Date.now() - t0
 await tid('admin-lock').click()
 
-/* 4. Guest menu on a slow CPU */
+/* 4. Let the tablet prepare the turning 3D pictures once (happens on the first day, while idle) */
+if (await tid('welcome').count()) await tid('welcome').click()
+await tid('item-card').first().waitFor()
+t0 = Date.now()
+const spinCards = await tid('spin').count()
+for (let i = 0; i < spinCards; i += 4) await tid('spin').nth(i).scrollIntoViewIfNeeded()
+await page.waitForFunction(() => window.__spin && window.__spin.queued() === 0 && !window.__spin.busy(), null, { timeout: 300000, polling: 500 })
+const spinPrepMs = Date.now() - t0
+
+/* 5. Guest menu on a slow CPU */
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
 t0 = Date.now()
 await page.reload()
@@ -173,6 +182,9 @@ const broken = await page.$$eval('img', (imgs) => imgs.filter((i) => i.complete 
 if (broken) fail(`${broken} pictures do not show`)
 const cards = await tid('item-card').count()
 if (cards !== DISHES) fail(`expected ${DISHES} dishes, found ${cards}`)
+await page.waitForTimeout(1500)
+const turning = await page.$$eval('[data-testid="spin"][data-ready="yes"]', (els) => els.filter((e) => e.getBoundingClientRect().top < innerHeight).length)
+if (!turning) fail('no 3D dishes turning on the cards')
 
 // Flick through the whole menu with touch-like wheel steps and count frames
 const fpsSamples = await page.evaluate(async () => {
@@ -244,6 +256,8 @@ await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 const report = {
   setup: { dishes: DISHES, cpuSlowdown: `${CPU_SLOWDOWN}x`, packageMb: +(big.length / 1048576).toFixed(1), photo: '1600×1200 JPEG, 480×360 small copy' },
   import: { checkMs, importMs },
+  spinPrepMs,
+  turningCardsOnScreen: turning,
   startToWelcomeMs,
   welcomeToMenuMs,
   scrollFps,

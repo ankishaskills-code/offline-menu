@@ -14,6 +14,7 @@ export const SettingsSchema = z.object({
   'ui.languages': z.array(z.enum(['en', 'hi'])).min(1).default(['en', 'hi']),
   'ui.defaultLanguage': z.enum(['en', 'hi']).default('en'),
   'ui.showPrepTime': z.boolean().default(true),
+  'menu.spinCards': z.boolean().default(true),
   'ui.showAllergens': z.boolean().default(true),
 
   'welcome.enabled': z.boolean().default(true),

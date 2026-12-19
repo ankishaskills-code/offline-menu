@@ -83,14 +83,13 @@ describe('demo menu upgrades', () => {
     expect((await loadMenu(db))?.restaurant.name).toBe('Annapurna')
   })
 
-  it('demo dishes with 3D models point to bundled GLB files', async () => {
+  it('every demo dish has a 3D model, pointing to a bundled GLB file', async () => {
     const { db } = await freshDb()
     await prepareDatabase(db)
     const menu = (await loadMenu(db))!
     const withModels = menu.items.filter((i) => i.modelAssetId)
-    expect(withModels.map((i) => i.id).sort()).toEqual(
-      ['itm-butter-chicken', 'itm-chicken-biryani', 'itm-gulab-jamun', 'itm-masala-chai', 'itm-masala-dosa', 'itm-paneer-tikka'].sort(),
-    )
+    expect(withModels).toHaveLength(menu.items.length)
+    expect(menu.items).toHaveLength(21)
     for (const i of withModels) {
       const a = menu.assets[i.modelAssetId!]
       expect(a.kind).toBe('model')

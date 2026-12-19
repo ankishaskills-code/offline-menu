@@ -51,6 +51,11 @@ export function loadModel(url: string, sizeHint = 0, onProgress?: (fraction: num
 }
 
 /** Warm the cache for the next dish while the customer looks at this one. */
+/** Loads a model outside the viewer's cache; the caller disposes it. */
+export function loadModelFresh(url: string): Promise<GLTF> {
+  return getLoader().loadAsync(url)
+}
+
 export function preloadModel(url: string, sizeHint = 0) {
   const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 400))
   idle(() => void loadModel(url, sizeHint).catch(() => undefined))

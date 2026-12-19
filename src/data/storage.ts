@@ -21,7 +21,7 @@ const native = () => Capacitor.isNativePlatform()
 export async function initStorage(): Promise<void> {
   if (native()) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem')
-    for (const dir of ['assets/images', 'assets/models', 'backups', 'exports']) {
+    for (const dir of ['assets/images', 'assets/models', 'backups', 'exports', 'spins']) {
       await Filesystem.mkdir({ path: dir, directory: Directory.Data, recursive: true }).catch(() => undefined)
     }
     dataDirUri = (await Filesystem.getUri({ path: '', directory: Directory.Data })).uri
@@ -37,6 +37,21 @@ export function assetUrl(asset: Asset | undefined | null): string | null {
   if (!native()) return webUrls.get(asset.relPath) ?? null
   if (!dataDirUri) return null
   return Capacitor.convertFileSrc(`${dataDirUri.replace(/\/$/, '')}/${asset.relPath}`)
+}
+
+/** URL of a file in the tablet's private storage (for <img> or CSS). */
+export function deviceFileUrl(relPath: string): string | null {
+  if (!native()) return webUrls.get(relPath) ?? null
+  return dataDirUri ? Capacitor.convertFileSrc(`${dataDirUri.replace(/\/$/, '')}/${relPath}`) : null
+}
+
+export async function deviceFileExists(relPath: string): Promise<boolean> {
+  if (!native()) return webUrls.has(relPath)
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  return Filesystem.stat({ path: relPath, directory: Directory.Data }).then(
+    (s) => s.size > 0,
+    () => false,
+  )
 }
 
 /** Saves a file into the tablet's private storage. Large files are written in chunks to keep memory low. */

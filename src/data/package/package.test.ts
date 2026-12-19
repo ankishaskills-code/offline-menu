@@ -51,8 +51,8 @@ describe('menu packages', () => {
     const blob = await exported()
     const files = await unzip(blob)
     const manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']))
-    expect(manifest.counts).toMatchObject({ categories: 7, items: 21, models: 6 })
-    expect(Object.keys(files).filter((n) => n.startsWith('assets/models/'))).toHaveLength(6)
+    expect(manifest.counts).toMatchObject({ categories: 7, items: 21, models: 21 })
+    expect(Object.keys(files).filter((n) => n.startsWith('assets/models/'))).toHaveLength(21)
     const settings = JSON.parse(new TextDecoder().decode(files['settings.json']))
     expect(settings['ordering.enabled']).toBe(false)
     expect(settings['device.tableLabel']).toBeUndefined() // stays on this tablet

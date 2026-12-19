@@ -16,6 +16,7 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 5. Import/export | ZIP menu packages, USB, backups, restore | ✅ Done |
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | ✅ Done |
 | 7. Release | Performance, signed APK, owner guide | ✅ Done (1.0.0) |
+| 8. All-3D update | 3D models for all 21 demo dishes, dishes turn 360° on the menu cards, no kiosk lock before an Admin PIN | ✅ Done (1.1.0) |
 
 ## How offline works
 
@@ -151,6 +152,12 @@ the cheapest tablet the restaurant will use.
 - **Steam:** each dish has a steam level (`modelConfig.steam`: 0 off, 1 light, 2 medium, 3 strong).
   In 3D it is a small particle system with a soft shader (one draw call); on photos it is a light
   CSS effect. Budget tablets get fewer particles, and reduced-motion devices get none.
+- **Turning menu cards:** every dish with a 3D model also turns on its menu card (360°, one turn
+  every 3 s). The first time a model is seen, a hidden 3D studio photographs it from 24 angles
+  into one small WebP sheet (`spins/…webp` in the app's storage, ~100 KB per dish), only while
+  nobody touches the tablet. After that the card just steps through the pictures (8 per second);
+  cards off screen stay still, and the dishes pause while the menu scrolls, so scrolling stays smooth.
+  Admin → Settings → Menu display → **3D dishes turn on the menu cards** switches it off.
 - Studio lighting is generated in code (no HDR file). Draco and Meshopt decoders are bundled.
 - Memory: the last 3 models stay parsed in RAM (up to ~80 MB); closing the viewer frees the WebGL
   context, and the automated test opens/closes it 15 times and checks that every engine is freed.
@@ -208,6 +215,9 @@ Package layout: `manifest.json` (format version, counts, a SHA-256 for every fil
 Admin → Settings → **Kiosk**. Three levels:
 
 - **Off** — normal app; Home and Back work.
+The lock starts only after an Admin PIN has been set, so a fresh install (or a test on a phone)
+never traps anyone.
+
 - **Screen pinning** (default) — full screen, system bars hidden, Back never leaves the menu, and Android
   *screen pinning* keeps guests in the app. Android shows its own "App is pinned" notice.
   Opening Admin unpins; locking Admin pins again.
@@ -257,7 +267,8 @@ Install the APK (`adb install app-debug.apk` or copy it to the tablet and open i
 5. Open a dish → photo, price, spice, time, ingredients, allergens. Swipe the right side or use ‹ › to move between dishes.
 6. Leave the tablet untouched for 90 seconds → it returns to the welcome screen in English.
 7. Rotate the tablet → stays in landscape. Restart the tablet → the menu is still there.
-8. Open **Masala Dosa** → steam rises over the photo. Tap **View in 3D** → the dish glides in,
+8. Wait a few seconds without touching → every dish card starts turning in 3D (stops while you
+   scroll). Open **Masala Dosa** → steam rises over the photo. Tap **View in 3D** → the dish glides in,
    turns slowly, steam rises. Drag to turn, pinch to zoom, ‹ › for the next 3D dish.
 9. Open and close 3D many times → the app stays smooth (memory is released each time).
 10. Hold the logo 3 seconds → set a PIN → note the recovery code → Admin opens.

@@ -54,6 +54,13 @@ export default function SettingsPage() {
 
         <Section title="Menu display">
           <Toggle label="Show preparation time" checked={settings['ui.showPrepTime']} onChange={(v) => set('ui.showPrepTime', v)} />
+          <Toggle
+            label="3D dishes turn on the menu cards"
+            hint="Dishes with a 3D model turn on their card. The first time, the tablet prepares the pictures for a few seconds per dish."
+            checked={settings['menu.spinCards']}
+            onChange={(v) => set('menu.spinCards', v)}
+            testId="set-spin-cards"
+          />
           <Toggle label="Show allergens" checked={settings['ui.showAllergens']} onChange={(v) => set('ui.showAllergens', v)} />
           <Toggle label="Welcome screen" hint="Shown when the tablet is idle. Off = straight to the menu." checked={settings['welcome.enabled']} onChange={(v) => set('welcome.enabled', v)} testId="set-welcome" />
           <Field label="Back to start after no touch for">

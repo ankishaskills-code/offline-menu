@@ -72,6 +72,8 @@ await table.clock.install()
 async function openAdmin(page, fake) {
   await page.goto(base)
   await page.getByTestId('welcome').click({ timeout: 15000 })
+  await page.waitForTimeout(500)
+  if ((await page.evaluate(() => window.__kiosk.status.lockTask)) !== 'none') fail('fresh install locked before an Admin PIN exists')
   const b = await page.getByTestId('admin-hotspot').boundingBox()
   await page.mouse.move(b.x + 20, b.y + 20)
   await page.mouse.down()

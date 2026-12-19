@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
+import { hasPin } from '../data/auth'
+import { getDatabase } from '../data/db'
 import { kiosk } from '../native/kiosk'
 import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
@@ -13,6 +15,7 @@ import { isOpen } from './hours'
  *    allowed). With plain screen pinning the pin is lifted while Admin is open, so photo and
  *    file pickers work, and put back on "Lock & exit" (Android then shows its pin notice).
  *  - start on power-up
+ * Nothing locks until an Admin PIN has been set, so a fresh install can always be left.
  */
 export function useKiosk() {
   const level = useApp((s) => s.settings?.['kiosk.level'] ?? 'off')
@@ -29,7 +32,10 @@ export function useKiosk() {
       try {
         const st = await kiosk.status()
         if (cancelled) return
-        const want = level !== 'off' && !suspended && (st.deviceOwner || mode === 'customer')
+        // Never lock before an Admin PIN exists: on a fresh install nobody could get out
+        const pinSet = await hasPin(await getDatabase())
+        if (cancelled) return
+        const want = pinSet && level !== 'off' && !suspended && (st.deviceOwner || mode === 'customer')
         if (want && st.lockTask === 'none') await kiosk.lock()
         else if (!want && st.lockTask !== 'none') await kiosk.unlock()
       } catch (err) {
