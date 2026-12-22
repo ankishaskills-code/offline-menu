@@ -21,8 +21,12 @@ const base = process.env.GUEST_BASE ?? '/'
 function sharedDemoFiles(): Plugin {
   const src = join(root, 'public', 'demo')
   const types: Record<string, string> = { svg: 'image/svg+xml', glb: 'model/gltf-binary', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }
+  let outDir = join(root, 'dist-guest')
   return {
     name: 'shared-demo-files',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
     configureServer(server) {
       server.middlewares.use(`${base}demo/`, (req, res, next) => {
         const file = normalize(join(src, decodeURIComponent((req.url ?? '').split('?')[0])))
@@ -32,7 +36,7 @@ function sharedDemoFiles(): Plugin {
       })
     },
     closeBundle() {
-      cpSync(src, join(root, 'dist-guest', 'demo'), { recursive: true })
+      cpSync(src, join(outDir, 'demo'), { recursive: true })
     },
   }
 }
