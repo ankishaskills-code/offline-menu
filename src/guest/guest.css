@@ -1,0 +1,15 @@
+/* The QR menu scrolls the whole page (so the phone's address bar can hide), unlike the tablet app. */
+html,
+body,
+#root {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+body {
+  overflow-x: hidden;
+}
+input[type='search']::-webkit-search-cancel-button {
+  filter: invert(0.7);
+}

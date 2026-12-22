@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import type { MenuItem } from '../data/types'
 import { t, tr } from '../i18n'
 import { assetUrl } from '../data/storage'
 import { formatPrice } from '../lib/util'
@@ -12,7 +13,8 @@ import { isLowEnd, prefersReducedMotion } from './device'
  * Full-screen 3D presentation of a dish. Loaded as its own chunk the first time it opens,
  * so Three.js costs nothing until a customer asks for 3D.
  */
-export default function Viewer3D() {
+/** `actions` adds buttons above the dish info (the QR menu puts "See it on your table" there). */
+export default function Viewer3D({ actions }: { actions?: (item: MenuItem) => ReactNode } = {}) {
   const { menu, settings, lang } = useApp()
   const { viewerItemId, browseList, closeViewer, setViewerItem } = useCustomer()
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -134,13 +136,13 @@ export default function Viewer3D() {
       {/* Top: close + hint */}
       <button
         onClick={closeViewer}
-        className="absolute right-6 top-6 flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-2xl text-white"
+        className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-xl text-white sm:right-6 sm:top-6 sm:h-14 sm:w-14 sm:text-2xl"
         aria-label={t(lang, 'close')}
         data-testid="viewer-close"
       >
         ✕
       </button>
-      <div className={`pointer-events-none absolute left-1/2 top-7 -translate-x-1/2 rounded-full bg-black/50 px-5 py-2 text-sm text-cream/90 transition-opacity duration-700 ${showHint && state === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`pointer-events-none absolute left-1/2 top-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/50 px-4 py-2 text-xs sm:top-7 sm:px-5 sm:text-sm text-cream/90 transition-opacity duration-700 ${showHint && state === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
         {t(lang, 'viewerHint')}
       </div>
 
@@ -153,12 +155,13 @@ export default function Viewer3D() {
       )}
 
       {/* Bottom: dish info (swipe here for next / previous) */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-10 pb-8 pt-20" onPointerDown={onBarDown} onPointerUp={onBarUp}>
-        <div key={item.id} className="flex items-end justify-between gap-8 animate-fade-in">
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-10 sm:pb-8 sm:pt-20" onPointerDown={onBarDown} onPointerUp={onBarUp}>
+        {actions && <div className="mb-4 flex justify-center">{actions(item)}</div>}
+        <div key={item.id} className="flex items-end justify-between gap-4 animate-fade-in sm:gap-8">
           <div className="min-w-0 max-w-3xl">
             <div className="flex items-center gap-3">
               <DietMark diet={item.diet} size={22} />
-              <h2 className="truncate text-4xl font-semibold tracking-tight text-cream" data-testid="viewer-name">
+              <h2 className="truncate text-2xl font-semibold tracking-tight text-cream sm:text-4xl" data-testid="viewer-name">
                 {tr(item, 'name', lang)}
               </h2>
               {item.isBestseller && (
@@ -167,10 +170,10 @@ export default function Viewer3D() {
                 </span>
               )}
             </div>
-            <p className="mt-2 line-clamp-2 text-lg text-cream/80">{tr(item, 'description', lang) || tr(item, 'shortDesc', lang)}</p>
+            <p className="mt-2 line-clamp-2 text-sm text-cream/80 sm:text-lg">{tr(item, 'description', lang) || tr(item, 'shortDesc', lang)}</p>
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-4xl font-semibold" style={{ color: r.primaryColor }}>
+            <p className="text-2xl font-semibold sm:text-4xl" style={{ color: r.primaryColor }}>
               {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
             </p>
             {canStep && (
@@ -190,7 +193,7 @@ function Arrow({ side, label, onClick }: { side: 'left' | 'right'; label: string
     <button
       onClick={onClick}
       aria-label={label}
-      className={`absolute top-1/2 flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-4xl leading-none text-white ${side === 'left' ? 'left-6' : 'right-6'}`}
+      className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-3xl leading-none text-white sm:h-16 sm:w-16 sm:text-4xl ${side === 'left' ? 'left-3 sm:left-6' : 'right-3 sm:right-6'}`}
       data-testid={`viewer-${side === 'left' ? 'prev' : 'next'}`}
     >
       {side === 'left' ? '‹' : '›'}

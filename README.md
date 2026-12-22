@@ -17,7 +17,38 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 6. Kiosk + ordering | Lock modes, idle reset, screen modes; waiter-confirm and kitchen-tablet ordering | ✅ Done |
 | 7. Release | Performance, signed APK, owner guide | ✅ Done (1.0.0) |
 | 8. All-3D update | 3D models for all 21 demo dishes, dishes turn 360° on the menu cards, no kiosk lock before an Admin PIN | ✅ Done (1.1.0) |
+| SaaS 1. QR menu | Guests scan a QR code and open the 3D menu in their phone's browser (no app): turning dishes, 3D viewer, AR "See it on your table", EN/HI | ✅ Done |
+| SaaS 2. Dashboard | Restaurant login, menu editing on phone/laptop, publish, QR printing (Supabase) | Next |
+| SaaS 3. Ordering | Orders from guests' phones, kitchen screen on any phone | Planned |
+| SaaS 4. Super Admin | Restaurants list, plans, payments (manual, Razorpay later) | Planned |
 | 8.1 Fix | App no longer fails to start ("UNIQUE constraint failed: categories.id") when updating from 1.0.0; importing or restoring a menu over an existing one works on the tablet | ✅ Done (1.1.1) |
+
+## QR menu (SaaS web app)
+
+Restaurants don't need tablets: each table gets a QR code, and guests open the menu in their own
+phone's browser. The tablet app stays available as an optional add-on.
+
+```bash
+npm run guest:demo     # publish the demo restaurant: guest/public/r/demo/menu.json + turning sheets
+npm run guest:dev      # http://localhost:5174/?r=demo&t=4
+npm run guest:build    # static site in dist-guest/ (GUEST_BASE=/folder/ when not at the domain root)
+npm run test:guest     # phone test (Pixel 7): menu, Hindi, search, 3D, Back button, missing menu
+node tools/make-qr.mjs <siteUrl> <slug> <tables> <outDir> "<name>"   # QR PNGs + printable table cards
+```
+
+- **Link:** `https://<site>/?r=<restaurant>&t=<table>` (or `/r/<restaurant>?t=<table>` on our own domain).
+- **Published file:** each restaurant is one `menu.json` (`src/guest/guestFile.ts`): the same menu
+  format as a tablet menu package, plus the turning-dish sheets and allergen list. Phones only
+  download files; nothing is computed on the guest's phone, so the menu opens in well under a second.
+  `VITE_MENU_URL` (with `{slug}`) points the site at the storage where the dashboard publishes.
+- **Turning dishes:** each 3D model is photographed from 24 angles once, at publish time
+  (`src/viewer/spinStudio.ts`, the same studio the tablet uses), ~100 KB per dish.
+- **3D viewer:** the tablet's viewer, fitted to portrait phones; Three.js loads only when a dish is opened in 3D.
+- **AR "See it on your table":** Android opens Google Scene Viewer, iPhone opens AR Quick Look
+  (the GLB is converted to USDZ in the browser). Models must be at real size in metres (the demo
+  models are). Not yet tested on real phones.
+- **Phone Back button** closes 3D, then the dish, and never leaves the menu by accident.
+- Demo QR cards for 6 tables: [docs/qr/demo/table-cards.pdf](docs/qr/demo/table-cards.pdf).
 
 ## How offline works
 

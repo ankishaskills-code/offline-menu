@@ -17,7 +17,11 @@
     "images:demo": "node tools/gen-demo-images.mjs",
     "android:sync": "vite build && cap sync android",
     "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
-    "apk:release": "npm run android:sync && cd android && ./gradlew assembleRelease"
+    "apk:release": "npm run android:sync && cd android && ./gradlew assembleRelease",
+    "guest:dev": "vite --config vite.guest.config.ts",
+    "guest:demo": "node tools/build-guest-demo.mjs",
+    "guest:build": "tsc -b && vite build --config vite.guest.config.ts",
+    "test:guest": "vite build --config vite.guest.config.ts && node e2e/guest.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",
@@ -47,6 +51,7 @@
     "autoprefixer": "^10.7.1",
     "oxlint": "^1.97.0",
     "postcss": "^8.5.35",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^3.4.19",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",

@@ -637,12 +637,19 @@ const dishes = {
   'butter-naan': butterNaan, 'garlic-naan': garlicNaan, laccha: lacchaParatha, 'veg-biryani': vegBiryani, 'jeera-rice': jeeraRice, rasmalai, kulfi: kulfiFalooda,
   'mango-lassi': mangoLassi, 'lime-soda': limeSoda,
 }
+const REAL_SIZE = 0.13 // model units → metres
 const only = process.argv.slice(2)
 const exporter = new GLTFExporter()
 for (const [slug, build] of Object.entries(dishes)) {
   if (only.length && !only.includes(slug)) continue
   const scene = new THREE.Scene()
-  scene.add(build())
+  // Real-world size in metres (a dinner plate is about 26 cm across), so "See it on your table"
+  // (AR) shows the dish at its true size. The menu's 3D viewer fits any size to the screen.
+  const dish = new THREE.Group()
+  dish.name = 'dish'
+  dish.scale.setScalar(REAL_SIZE)
+  dish.add(build())
+  scene.add(dish)
   let tris = 0
   scene.traverse((o) => {
     if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3

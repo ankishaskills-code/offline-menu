@@ -52,6 +52,9 @@ export function loadModel(url: string, sizeHint = 0, onProgress?: (fraction: num
 
 /** Warm the cache for the next dish while the customer looks at this one. */
 /** Loads a model outside the viewer's cache; the caller disposes it. */
+/** Screens narrower than this (width / height) move the camera back so the whole plate fits. */
+const NARROW_ASPECT = 1.3
+
 export function loadModelFresh(url: string): Promise<GLTF> {
   return getLoader().loadAsync(url)
 }
@@ -195,6 +198,11 @@ export class ViewerEngine {
     }
   }
 
+  private fitAspect = 0
+  private narrowFactor() {
+    return Math.max(1, NARROW_ASPECT / (this.camera.aspect || NARROW_ASPECT))
+  }
+
   private resize() {
     const w = this.canvas.clientWidth
     const h = this.canvas.clientHeight
@@ -202,6 +210,18 @@ export class ViewerEngine {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    // Screen turned: keep the dish fitted
+    if (this.model && this.fitAspect && Math.abs(this.fitAspect - this.camera.aspect) > 0.01) {
+      const before = Math.max(1, NARROW_ASPECT / this.fitAspect)
+      const k = this.narrowFactor() / before
+      this.fitAspect = this.camera.aspect
+      const off = this.camera.position.clone().sub(this.controls.target).multiplyScalar(k)
+      this.camera.position.copy(this.controls.target).add(off)
+      this.controls.minDistance *= k
+      this.controls.maxDistance *= k
+      this.intro.from *= k
+      this.intro.to *= k
+    }
     this.steam?.setViewport(h * this.renderer.getPixelRatio())
   }
 
@@ -229,7 +249,9 @@ export class ViewerEngine {
 
     const target = new THREE.Vector3(0, fs.y * 0.35, 0)
     this.controls.target.copy(target)
-    const dist = config.cameraDistance ?? 1.75 + fs.y * 0.6
+    // Framed for a landscape tablet; on a narrow (portrait phone) screen step back so the plate fits
+    const dist = (config.cameraDistance ?? 1.75 + fs.y * 0.6) * this.narrowFactor()
+    this.fitAspect = this.camera.aspect
     this.controls.minDistance = dist * 0.45
     this.controls.maxDistance = dist * 1.8
 

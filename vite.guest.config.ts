@@ -1,0 +1,54 @@
+import react from '@vitejs/plugin-react'
+import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
+import { join, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, type Plugin } from 'vite'
+
+/*
+ * QR menu for guests' phones (the SaaS web app). Separate from the tablet app build.
+ *   npm run guest:dev     → http://localhost:5174/?r=demo&t=4
+ *   npm run guest:build   → dist-guest/ (static files for any web host)
+ * GUEST_BASE sets the folder the site is served from (e.g. /offline-menu/ on GitHub Pages).
+ */
+const root = fileURLToPath(new URL('.', import.meta.url))
+const base = process.env.GUEST_BASE ?? '/'
+
+/**
+ * The demo dishes' photos and 3D models live in public/demo (shared with the tablet app).
+ * Serve and copy them for the web build too, without putting the web-only files
+ * (guest/public: published menu.json + turning sheets) into the tablet APK.
+ */
+function sharedDemoFiles(): Plugin {
+  const src = join(root, 'public', 'demo')
+  const types: Record<string, string> = { svg: 'image/svg+xml', glb: 'model/gltf-binary', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }
+  return {
+    name: 'shared-demo-files',
+    configureServer(server) {
+      server.middlewares.use(`${base}demo/`, (req, res, next) => {
+        const file = normalize(join(src, decodeURIComponent((req.url ?? '').split('?')[0])))
+        if (!file.startsWith(src) || !existsSync(file) || !statSync(file).isFile()) return next()
+        res.setHeader('Content-Type', types[file.split('.').pop() ?? ''] ?? 'application/octet-stream')
+        createReadStream(file).pipe(res)
+      })
+    },
+    closeBundle() {
+      cpSync(src, join(root, 'dist-guest', 'demo'), { recursive: true })
+    },
+  }
+}
+
+export default defineConfig({
+  root: `${root}guest`,
+  publicDir: `${root}guest/public`,
+  base,
+  plugins: [react(), sharedDemoFiles()],
+  resolve: { alias: { '/src': `${root}src` } },
+  server: { port: 5174, fs: { allow: [root] } },
+  build: {
+    outDir: `${root}dist-guest`,
+    emptyOutDir: true,
+    target: ['es2020', 'chrome90', 'safari14'],
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 1500,
+  },
+})
