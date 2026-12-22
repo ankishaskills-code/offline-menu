@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+<radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#3a2e24"/><stop offset="1" stop-color="#0f0c0a"/></radialGradient>
+<radialGradient id="plate" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffffff"/><stop offset=".8" stop-color="#ece7df"/><stop offset="1" stop-color="#c9c2b6"/></radialGradient>
+<radialGradient id="bowl" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#3b3b3b"/><stop offset="1" stop-color="#151515"/></radialGradient>
+<radialGradient id="gloss" cx="38%" cy="32%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".55"/></filter>
+</defs>
+<rect width="800" height="800" fill="url(#bg)"/>
+<g filter="url(#sh)"><circle cx="400" cy="400" r="300" fill="url(#plate)"/></g>
+<circle cx="400" cy="400" r="245" fill="none" stroke="#d9d2c5" stroke-width="3"/>
+<circle cx="400" cy="400" r="190" fill="#8a5a32" opacity=".95"/><circle cx="400" cy="400" r="150" fill="#b98557"/><circle cx="400" cy="400" r="150" fill="url(#gloss)"/><path d="M590 380 a50 50 0 1 1 0 60" stroke="#8a5a32" stroke-width="26" fill="none"/><ellipse cx="285.3492656597279" cy="372.4818694331154" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(153.22812302503735 285.3492656597279 372.4818694331154)" opacity=".95"/><ellipse cx="502.81574121204096" cy="414.3418071599788" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(17.737252498045564 502.81574121204096 414.3418071599788)" opacity=".95"/><ellipse cx="494.7872312203255" cy="408.9818788073655" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(135.1458137249574 494.7872312203255 408.9818788073655)" opacity=".95"/><ellipse cx="361.8526266841907" cy="436.62608403850766" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(91.94043572992086 361.8526266841907 436.62608403850766)" opacity=".95"/><ellipse cx="346.98595278541677" cy="330.78285806698113" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(27.68918399233371 346.98595278541677 330.78285806698113)" opacity=".95"/><ellipse cx="462.00917449952556" cy="457.7317851832324" rx="9" ry="4.5" fill="#f4efe6" transform="rotate(160.997262513265 462.00917449952556 457.7317851832324)" opacity=".95"/>
+</svg>
