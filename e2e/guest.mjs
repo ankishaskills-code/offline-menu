@@ -35,6 +35,8 @@ const external = []
 await ctx.route('**/*', (route) => {
   const url = route.request().url()
   if (url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')) return route.continue()
+  // Restaurants other than the demo are read from cloud storage: answer "not published" here
+  if (/\.supabase\.co\/storage\/v1\/object\/public\/menu\/published\/no-such-place\//.test(url)) return route.fulfill({ status: 400, body: '{"statusCode":"404","error":"not_found"}' })
   external.push(url)
   return route.abort('internetdisconnected')
 })

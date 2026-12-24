@@ -21,7 +21,8 @@
     "guest:dev": "vite --config vite.guest.config.ts",
     "guest:demo": "node tools/build-guest-demo.mjs",
     "guest:build": "tsc -b && vite build --config vite.guest.config.ts",
-    "test:guest": "vite build --config vite.guest.config.ts && node e2e/guest.mjs"
+    "test:guest": "vite build --config vite.guest.config.ts && node e2e/guest.mjs",
+    "test:owner": "vite build --config vite.guest.config.ts && node e2e/owner.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",
@@ -32,9 +33,11 @@
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@noble/hashes": "^2.5.1",
+    "@supabase/supabase-js": "^2.121.0",
     "fflate": "^0.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.32",
     "sql.js": "^1.17.0",
     "three": "^0.187.0",
     "zod": "^4.6.7",
@@ -43,6 +46,7 @@
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/sql.js": "^1.16.1",

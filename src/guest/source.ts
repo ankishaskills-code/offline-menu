@@ -1,3 +1,5 @@
+import { publicFileUrl, publishedMenuPath } from '../lib/cloud'
+
 /*
  * Which restaurant and table the QR code points to.
  *   https://<site>/r/<slug>?t=<table>     (own domain, Phase 5)
@@ -17,10 +19,13 @@ export function readTarget(loc: Location = window.location): GuestTarget {
 }
 
 /**
- * Where a restaurant's published menu.json lives. VITE_MENU_URL may hold "{slug}"
- * (e.g. a storage bucket from Phase 2); by default it is next to the site.
+ * Where a restaurant's published menu.json lives. The demo is a file next to the site;
+ * every other restaurant's is in cloud storage, written by the dashboard's "Publish".
+ * VITE_MENU_URL (with "{slug}") overrides both, e.g. for a test server.
  */
 export function menuFileUrl(slug: string): string {
-  const tpl = (import.meta.env.VITE_MENU_URL as string | undefined) || `${import.meta.env.BASE_URL}r/{slug}/menu.json`
-  return new URL(tpl.replace('{slug}', encodeURIComponent(slug)), window.location.href).href
+  const tpl = import.meta.env.VITE_MENU_URL as string | undefined
+  if (tpl) return new URL(tpl.replace('{slug}', encodeURIComponent(slug)), window.location.href).href
+  if (slug === 'demo') return new URL(`${import.meta.env.BASE_URL}r/demo/menu.json`, window.location.href).href
+  return publicFileUrl(publishedMenuPath(slug))
 }

@@ -1,0 +1,53 @@
+/* The dashboard is an ordinary web page: it scrolls, and text can be selected and copied. */
+html,
+body,
+#root {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+body {
+  overflow-x: hidden;
+}
+input[type='search']::-webkit-search-cancel-button {
+  filter: invert(0.7);
+}
+
+/* Print: only the QR table cards, two per row on A4 */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .qr-sheet,
+  .qr-sheet * {
+    visibility: visible;
+  }
+  .qr-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8mm !important;
+  }
+  .qr-card {
+    break-inside: avoid;
+    border: 1.5px dashed #b9a98f;
+    height: 84mm;
+    justify-content: center;
+  }
+  .qr-card svg {
+    width: 42mm !important;
+  }
+}

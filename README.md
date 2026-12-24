@@ -18,8 +18,8 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 7. Release | Performance, signed APK, owner guide | ✅ Done (1.0.0) |
 | 8. All-3D update | 3D models for all 21 demo dishes, dishes turn 360° on the menu cards, no kiosk lock before an Admin PIN | ✅ Done (1.1.0) |
 | SaaS 1. QR menu | Guests scan a QR code and open the 3D menu in their phone's browser (no app): turning dishes, 3D viewer, AR "See it on your table", EN/HI | ✅ Done |
-| SaaS 2. Dashboard | Restaurant login, menu editing on phone/laptop, publish, QR printing (Supabase) | Next |
-| SaaS 3. Ordering | Orders from guests' phones, kitchen screen on any phone | Planned |
+| SaaS 2. Dashboard | Restaurant login, menu editing on phone/laptop, Excel upload, publish, QR printing (Supabase) | ✅ Done |
+| SaaS 3. Ordering | Orders from guests' phones, kitchen screen on any phone | Next |
 | SaaS 4. Super Admin | Restaurants list, plans, payments (manual, Razorpay later) | Planned |
 | 8.1 Fix | App no longer fails to start ("UNIQUE constraint failed: categories.id") when updating from 1.0.0; importing or restoring a menu over an existing one works on the tablet | ✅ Done (1.1.1) |
 
@@ -49,6 +49,35 @@ node tools/make-qr.mjs <siteUrl> <slug> <tables> <outDir> "<name>"   # QR PNGs +
   models are). Not yet tested on real phones.
 - **Phone Back button** closes 3D, then the dish, and never leaves the menu by accident.
 - Demo QR cards for 6 tables: [docs/qr/demo/table-cards.pdf](docs/qr/demo/table-cards.pdf).
+
+## Restaurant dashboard (SaaS)
+
+Owners sign in at `<site>/admin/` (phone or laptop) and manage their menu; built together with the
+QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
+
+- **Sign in:** email + password (Supabase Auth), with sign-up, email confirmation and password reset.
+- **Restaurant:** name (EN/HI), logo, tagline, colours, address, phone, languages, menu options.
+  The menu link name (slug) is chosen once, because it is printed in the QR codes.
+- **Menu:** categories and dishes; price and "in stock" change right in the list; dish form with
+  photos (resized to WebP in the browser), 3D model (.glb, opened first to catch broken files),
+  size, steam, spice, Hindi name/description, ingredients, allergens, bestseller, hide.
+- **Excel upload:** `.xlsx` or CSV, one dish per row (template in the app). A dish already in the
+  menu is updated, so rates can be changed by downloading the menu, editing it in Excel and
+  uploading it again. Nothing is deleted; bad rows are listed.
+- **Publish:** the owner's browser photographs new or changed 3D dishes (24 angles), uploads them,
+  then writes `published/<slug>/menu.json`. Guests see changes on their next page load.
+- **QR codes:** one for the menu and one per table; print table cards (or save a PDF) or download PNGs.
+- **Every change is saved** to the cloud automatically; "changes not live yet" shows until Publish.
+
+**Cloud (Supabase project `menu3d`, Mumbai):** tables `restaurants` and `menus` and the public
+storage bucket `menu`; the setup is in [supabase/migrations](supabase/migrations). Row-level
+security lets each owner read and change only their own restaurants, menus and files; anyone can
+read published files. The project URL and publishable key in `src/lib/cloud.ts` are public by design.
+
+```bash
+# Dashboard test against the real project (a confirmed test owner account is needed)
+E2E_OWNER_EMAIL=… E2E_OWNER_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:owner
+```
 
 ## How offline works
 

@@ -24,10 +24,12 @@ export function GuestApp() {
     setLoad({ state: 'loading' })
     const url = menuFileUrl(target.slug)
     try {
-      const res = await fetch(url, { cache: 'no-cache' })
-      if (res.status === 404 || res.status === 403) return setLoad({ state: 'missing' })
+      // A fresh copy every time, so a price changed a minute ago shows (also past CDN caches)
+      const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}v=${Date.now()}`, { cache: 'no-store' })
+      // Cloud storage answers 400 for a file that isn't there (a restaurant that hasn't published)
+      if (res.status === 404 || res.status === 403 || res.status === 400) return setLoad({ state: 'missing' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const { menu, settings, spins } = toGuestMenu(await res.json(), res.url || url)
+      const { menu, settings, spins } = toGuestMenu(await res.json(), url)
       // A guest's phone may be set to Hindi
       const phoneHi = navigator.languages?.some((l) => l.toLowerCase().startsWith('hi'))
       if (phoneHi && settings['ui.languages'].includes('hi')) settings['ui.defaultLanguage'] = 'hi'

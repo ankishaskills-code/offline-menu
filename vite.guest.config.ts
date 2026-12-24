@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
  * QR menu for guests' phones (the SaaS web app). Separate from the tablet app build.
  *   npm run guest:dev     → http://localhost:5174/?r=demo&t=4
  *   npm run guest:build   → dist-guest/ (static files for any web host)
+ * The restaurant dashboard is built with it, at <base>admin/ (src/owner).
  * GUEST_BASE sets the folder the site is served from (e.g. /offline-menu/ on GitHub Pages).
  */
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -54,5 +55,8 @@ export default defineConfig({
     target: ['es2020', 'chrome90', 'safari14'],
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      input: { menu: `${root}guest/index.html`, admin: `${root}guest/admin/index.html` },
+    },
   },
 })
