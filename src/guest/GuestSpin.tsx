@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { prefersReducedMotion } from '../viewer/device'
 import { SPIN_COLS, SPIN_ROWS, setTurning, whenStill } from '../viewer/spinTicker'
 
 /**
@@ -44,10 +43,13 @@ export function GuestSpin({ url, turn = true, eager = false }: { url: string; tu
     }
   }, [near, shown, url])
 
+  // The turning dish is the menu's main feature, so it also turns when the phone asks for less
+  // motion (battery saver / "Remove animations" switch this on): it is a slow, small picture
+  // change, and the 3D viewer turns the dish in that case too.
   useEffect(() => {
     const el = sprite.current
     if (!el || !shown) return
-    setTurning(el, onScreen && turn && !prefersReducedMotion())
+    setTurning(el, onScreen && turn)
     return () => setTurning(el, false)
   }, [shown, onScreen, turn])
 

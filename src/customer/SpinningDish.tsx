@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Asset, ModelConfig } from '../data/types'
-import { prefersReducedMotion } from '../viewer/device'
 import { SPIN_COLS, SPIN_ROWS, setTurning, whenStill } from '../viewer/spinTicker'
 
 /**
@@ -42,7 +41,7 @@ export function SpinningDish({ asset, config, turn }: { asset: Asset; config: Mo
   useEffect(() => {
     const el = sprite.current
     if (!el || !url) return
-    setTurning(el, visible && turn && !prefersReducedMotion())
+    setTurning(el, visible && turn) // turns with "less motion" on too, like the 3D viewer
     return () => setTurning(el, false)
   }, [url, visible, turn])
 

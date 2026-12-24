@@ -6,7 +6,7 @@ import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { DietMark } from '../customer/DietMark'
 import { SteamOverlay } from '../customer/SteamOverlay'
-import { hasWebGL, prefersReducedMotion } from '../viewer/device'
+import { hasWebGL } from '../viewer/device'
 import { ArButton } from './ArButton'
 import { GuestSpin } from './GuestSpin'
 
@@ -47,7 +47,7 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
         {/* Turning dish (or photo) */}
         <div className="relative aspect-[4/3] w-full bg-ink-800" onPointerDown={onDown} onPointerUp={onUp}>
           {photo && <img src={photo} alt="" className="h-full w-full object-cover" />}
-          {spin && settings['menu.spinCards'] && <GuestSpin url={spin} eager turn={!prefersReducedMotion()} />}
+          {spin && settings['menu.spinCards'] && <GuestSpin url={spin} eager />}
           {steam > 0 && <SteamOverlay level={steam} />}
           {item.isBestseller && (
             <span className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide text-white" style={{ background: r.accentColor }}>

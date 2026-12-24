@@ -62,6 +62,20 @@ await page.waitForTimeout(700)
 if ((await pos()) === p1) fail('cards are not turning')
 await page.screenshot({ path: join(outDir, 'menu.png') })
 
+// 2b. Phones with battery saver / "Remove animations" ask for less motion: the dishes still turn
+{
+  const rctx = await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })
+  await rctx.route('**/*', (route) => (route.request().url().startsWith(base) ? route.continue() : route.abort()))
+  const rp = await rctx.newPage()
+  await rp.goto(`${base}/?r=demo`)
+  await rp.waitForSelector('[data-testid="spin"][data-ready="yes"]', { timeout: 20000 })
+  const rpos = () => rp.locator('[data-testid="spin"][data-ready="yes"] > div').first().evaluate((el) => el.style.backgroundPosition)
+  const r1 = await rpos()
+  await rp.waitForTimeout(700)
+  if ((await rpos()) === r1) fail('cards do not turn when the phone asks for less motion')
+  await rctx.close()
+}
+
 // 3. Path form of the link works too
 const page2 = await ctx.newPage()
 await page2.goto(`${base}/r/demo?t=7`)
@@ -139,4 +153,4 @@ if (realErrors.length) fail(`page errors: ${realErrors.join(' | ')}`)
 
 await browser.close()
 server.close()
-if (!process.exitCode) console.log(`Guest QR menu test passed: menu ${loadMs} ms, 3D ${viewerMs} ms, 21 dishes turning, Hindi, search, filters, back button, missing menu`)
+if (!process.exitCode) console.log(`Guest QR menu test passed: menu ${loadMs} ms, 3D ${viewerMs} ms, 21 dishes turning (also with less motion), Hindi, search, filters, back button, missing menu`)
