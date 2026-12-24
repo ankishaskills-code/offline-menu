@@ -1,0 +1,1 @@
+html,body,#root{overscroll-behavior-y:auto;height:auto;min-height:100%;overflow:visible}body{overflow-x:hidden}input[type=search]::-webkit-search-cancel-button{filter:invert(.7)}
