@@ -60,12 +60,12 @@ export function fromRows(rows: VariantRow[]): {
   if (variants.length === 1)
     return {
       variants,
-      error: 'Add at least 2 options, or remove the option and use the dish price.',
+      error: 'Add at least 2 varieties, or choose “One price” for this dish.',
     }
   return { variants }
 }
 
-const blank = (diet: Diet): VariantRow => ({
+export const blank = (diet: Diet): VariantRow => ({
   id: newId('v'),
   name: '',
   nameHi: '',
@@ -94,11 +94,8 @@ export function VariantsEditor({ rows, onChange, defaultDiet }: { rows: VariantR
 
   return (
     <div className="rounded-2xl bg-ink-900 p-4" data-testid="variants-editor">
-      <p className="font-medium">Varieties / sizes</p>
       <p className="text-xs text-muted">
-        {rows.length
-          ? 'Each option has its own price. Guests see “from ₹…” on the menu and all options on the dish page.'
-          : 'One dish, many options: Veg / Paneer / Chicken, or Half / Full. Optional.'}
+        Each variety has its own price, so the dish itself needs none. Guests see “from ₹…” on the menu and every variety with its price on the dish page.
       </p>
       {rows.length > 0 && (
         <div className="mt-3 space-y-2">
@@ -122,7 +119,7 @@ export function VariantsEditor({ rows, onChange, defaultDiet }: { rows: VariantR
                   onChange={(e) => set(k, { nameHi: e.target.value, hiAuto: !e.target.value })}
                   maxLength={60}
                   placeholder="हिंदी नाम (optional)"
-                  className="min-w-0 flex-1 !py-1.5 text-sm"
+                  className="w-full basis-full !py-1.5 text-sm"
                 />
                 <div className="inline-flex rounded-lg bg-ink-900 p-0.5">
                   {DIETS.map((d) => (
@@ -165,7 +162,7 @@ export function VariantsEditor({ rows, onChange, defaultDiet }: { rows: VariantR
         data-testid="variant-add"
         disabled={rows.length >= 20}
       >
-        ＋ {rows.length ? 'Add option' : 'Add varieties / sizes'}
+        ＋ Add variety
       </Button>
     </div>
   )

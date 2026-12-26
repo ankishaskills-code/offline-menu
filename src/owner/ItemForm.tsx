@@ -7,7 +7,7 @@ import { Sheet } from './MenuTab'
 import { MovingPhoto } from '../guest/MovingPhoto'
 import '../guest/guest-motion.css'
 import { useOwner } from './store'
-import { VariantsEditor, fromRows, toRows } from './VariantsEditor'
+import { VariantsEditor, blank, fromRows, toRows } from './VariantsEditor'
 import { syncFromVariants } from '../lib/variants'
 import { toHindiName } from '../lib/hindiName'
 
@@ -24,6 +24,8 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
   const [warn, setWarn] = useState<string[]>([])
   const [show3d, setShow3d] = useState(!!item.model)
   const [rows, setRows] = useState(() => toRows(item.variants))
+  // One price, or a price per variety (Fried Rice: Veg ₹120, Paneer ₹150 — no price for "Fried Rice" itself)
+  const [many, setMany] = useState(() => (item.variants?.length ?? 0) > 0)
   // The Hindi name follows the English one until the owner changes it by hand
   const [hiAuto, setHiAuto] = useState(() => !item.i18n.hi?.name || item.i18n.hi.name === toHindiName(item.name))
   const photoInput = useRef<HTMLInputElement>(null)
@@ -71,8 +73,9 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
 
   const save = () => {
     if (!it.name.trim() || it.name === 'New dish') return setErr('Give the dish a name.')
-    const opts = fromRows(rows)
-    if (opts.error) return setErr(opts.error)
+    const opts = many ? fromRows(rows) : { variants: [] }
+    if ('error' in opts && opts.error) return setErr(opts.error)
+    if (many && !opts.variants.length) return setErr('Add the varieties with their prices (e.g. Veg 120, Paneer 150), or choose “One price”.')
     if (!opts.variants.length && priceMinor === null) return setErr('Enter the price in rupees, e.g. 249 or 249.50.')
     const ing = ingredients
       .split(',')
@@ -112,34 +115,51 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
             data-testid="item-form-name-hi"
           />
         </Field>
-        {rows.length ? (
-          <Field label="Price (₹)">
-            <p className="py-2.5 text-sm text-muted">Set for each variety below</p>
-          </Field>
-        ) : (
-          <Field label="Price (₹) *">
-            <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="249" data-testid="item-form-price" />
-          </Field>
-        )}
         <Field label="Category">
           <Select value={it.categoryId} onChange={(v) => set({ categoryId: v })} options={draft.menu.categories.map((c) => ({ value: c.id, label: c.name }))} />
         </Field>
       </div>
 
-      <Field label="Type">
+      {/* Price: one rate, or one per variety (then the dish has no rate of its own) */}
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-cream/90">Price *</p>
         <Segmented
-          value={it.diet}
-          onChange={(v) => set({ diet: v })}
+          value={many ? 'many' : 'one'}
+          onChange={(v) => {
+            setMany(v === 'many')
+            if (v === 'many' && !rows.length) setRows([blank(it.diet), blank(it.diet)])
+          }}
           options={[
-            { value: 'veg', label: '🟢 Veg' },
-            { value: 'non_veg', label: '🔺 Non-veg' },
-            { value: 'egg', label: '🥚 Egg' },
-            { value: 'vegan', label: '🌱 Vegan' },
+            { value: 'one', label: 'One price' },
+            { value: 'many', label: 'Varieties / sizes' },
           ]}
+          testId="price-mode"
         />
-      </Field>
+        {many ? (
+          <VariantsEditor rows={rows} onChange={setRows} defaultDiet={it.diet} />
+        ) : (
+          <div className="max-w-xs">
+            <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="₹ 249" aria-label="Price (₹)" data-testid="item-form-price" />
+            <p className="mt-1 text-xs text-muted">Veg / Paneer / Chicken, or Half / Full with different rates? Choose “Varieties / sizes”.</p>
+          </div>
+        )}
+      </div>
 
-      <VariantsEditor rows={rows} onChange={setRows} defaultDiet={it.diet} />
+      {/* With varieties, each one has its own veg / non-veg mark */}
+      {!many && (
+        <Field label="Type">
+          <Segmented
+            value={it.diet}
+            onChange={(v) => set({ diet: v })}
+            options={[
+              { value: 'veg', label: '🟢 Veg' },
+              { value: 'non_veg', label: '🔺 Non-veg' },
+              { value: 'egg', label: '🥚 Egg' },
+              { value: 'vegan', label: '🌱 Vegan' },
+            ]}
+          />
+        </Field>
+      )}
 
       {/* Photos */}
       <div>

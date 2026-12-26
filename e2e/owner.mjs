@@ -162,10 +162,11 @@ try {
   // 5c. One dish, four varieties (each with its own price, Hindi name and veg / non-veg)
   await tid('add-item').first().click()
   await tid('item-form-name').fill('Chowmein')
-  await tid('variant-add').click() // the first click gives two empty options
-  await tid('variant-add').click()
-  await tid('variant-add').click()
+  if (!(await tid('item-form-price').count())) fail('a new dish should start with one price box')
+  await tid('price-mode').getByText('Varieties / sizes').click() // two empty varieties, no dish price
   if (await tid('item-form-price').count()) fail('dish price box should hide when the dish has varieties')
+  await tid('variant-add').click()
+  await tid('variant-add').click()
   const opts = [['Veg', '120', 'वेज', 'veg'], ['Paneer', '150', 'पनीर', 'veg'], ['Egg', '140', 'अंडा', 'egg'], ['Chicken', '170', 'चिकन', 'non_veg']]
   for (const [k, [n, p, hi, diet]] of opts.entries()) {
     const row = tid('variant-row').nth(k)
@@ -175,6 +176,8 @@ try {
     await row.getByTestId(`variant-diet-${diet}`).click()
   }
   await tid('variant-row').nth(3).getByTestId('variant-available').click() // Chicken sold out
+  await tid('price-mode').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(outDir, 'dish-varieties-form.png') })
   await tid('item-form-save').click()
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="item-row"]').length === 3)
   const listed = await tid('item-variants').textContent()
