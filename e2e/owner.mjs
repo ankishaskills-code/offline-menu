@@ -1,7 +1,8 @@
 // Restaurant dashboard, end to end against the real cloud project (Supabase):
 // sign in → create a restaurant → category + dish with photo and 3D model → Excel/CSV upload →
 // quick price and "sold out" changes → logo → Publish (turning 3D picture made in the browser) →
-// QR codes → the guest's phone shows the published menu. Everything it made is deleted at the end.
+// QR codes → the guest's phone shows the published menu → ordering on → the guest orders from
+// table 3 → the kitchen screen accepts it → the guest sees the new status. Everything it made is deleted at the end.
 // Needs a confirmed test owner account:
 //   E2E_OWNER_EMAIL=… E2E_OWNER_PASSWORD=… NODE_USE_ENV_PROXY=1 node e2e/owner.mjs
 // (build first: npm run guest:build)
@@ -28,6 +29,7 @@ const server = createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '')
   if (path === '/') path = '/index.html'
   if (path === '/admin/' || path === '/admin') path = '/admin/index.html'
+  if (path === '/kitchen/' || path === '/kitchen') path = '/kitchen/index.html'
   try {
     res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(await readFile(join(dist, path)))
   } catch {
@@ -187,9 +189,75 @@ try {
   const plateSrc = await plate.getAttribute('src')
   if (!/-s\.(webp|jpg|png)$/.test(plateSrc)) fail(`card photo is not the small copy: ${plateSrc}`)
   await guest.screenshot({ path: join(outDir, 'guest.png') })
+  if (await guest.getByTestId('add-to-order').count()) fail('guest can order while ordering is off')
+
+  // 12. Ordering: the owner switches it on and publishes
+  await tid('tab-orders').click()
+  await tid('ordering-switch').click()
+  await page.waitForFunction(() => document.querySelector('[data-testid="save-state"]')?.textContent?.startsWith('All changes saved'), null, { timeout: 15000 })
+  await tid('publish').click()
+  await page.getByText('Live! Guests now see this menu.').waitFor({ timeout: 120000 })
+  const kitchenUrl = (await tid('kitchen-link').inputValue()).replace(/^https?:\/\/[^/]+/, base).replace('/offline-menu/', '/')
+
+  // 13. The guest at table 3 orders 2 × Paneer Tikka with a note
+  await guest.reload()
+  await guest.getByTestId('guest-menu').waitFor({ timeout: 20000 })
+  const paneer = guest.locator('[data-testid="item-card"]', { hasText: 'Paneer Tikka' })
+  await paneer.getByTestId('add-to-order').click()
+  await paneer.getByTestId('qty-plus').click()
+  if ((await guest.locator('[data-testid="item-card"]', { hasText: 'Gulab Jamun' }).getByTestId('add-to-order').count()) !== 0) fail('sold-out dish has an Add button')
+  await guest.getByTestId('cart-bar').click()
+  if ((await guest.getByTestId('cart-total').textContent()) !== '₹598') fail(`cart total: ${await guest.getByTestId('cart-total').textContent()}`)
+  await guest.getByTestId('cart-line').locator('input').fill('less spicy')
+  await guest.screenshot({ path: join(outDir, 'guest-cart.png') })
+  await guest.getByTestId('place-order').click()
+  await guest.getByTestId('orders-sheet').waitFor({ timeout: 15000 })
+  if ((await guest.getByTestId('order-status').getAttribute('data-status')) !== 'new') fail('placed order is not "new"')
+
+  // 14. The kitchen screen (no login, just the secret link) sees it and accepts it
+  const kitchen = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+  kitchen.on('pageerror', (e) => errors.push(`kitchen: ${e.message}`))
+  await kitchen.goto(kitchenUrl)
+  const ticket = kitchen.getByTestId('col-new').getByTestId('kitchen-order')
+  await ticket.waitFor({ timeout: 15000 })
+  const ticketText = await ticket.innerText()
+  for (const want of ['Table 3', '2 × Paneer Tikka', 'less spicy', '₹598']) if (!ticketText.includes(want)) fail(`kitchen ticket misses "${want}": ${ticketText}`)
+  await ticket.getByTestId('kitchen-next').click()
+  await kitchen.getByTestId('col-accepted').getByTestId('kitchen-order').waitFor({ timeout: 10000 })
+  await kitchen.screenshot({ path: join(outDir, 'kitchen.png') })
+
+  // 15. The guest's phone shows "accepted" by itself; the owner's Orders tab shows it too
+  await guest.locator('[data-testid="order-status"][data-status="accepted"]').waitFor({ timeout: 20000 })
+  await guest.screenshot({ path: join(outDir, 'guest-status.png') })
+  await page.locator('[data-testid="col-accepted"] [data-testid="kitchen-order"]').waitFor({ timeout: 15000 })
+
+  // 16. Nobody can cheat: wrong kitchen key, sold-out dish, no table, ordering via the menu link
+  const rpc = async (fn, args) => {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(args) })
+    return { ok: res.ok, body: await res.json() }
+  }
+  const pub = await sb.from('menus').select('published').single()
+  const ids = Object.entries(pub.data.published.items)
+  const soldOut = ids.find(([, v]) => !v.a)?.[0]
+  const paneerId = ids.find(([, v]) => v.n === 'Paneer Tikka')?.[0]
+  if (pub.data.published.items[paneerId].p !== 29900) fail('published price list is wrong')
+  const checks = [
+    [await rpc('kitchen_orders', { p_slug: slug, p_key: 'wrong' }), 'bad_key'],
+    [await rpc('place_order', { p_slug: slug, p_table: '3', p_items: [{ id: soldOut, qty: 1 }] }), 'sold_out'],
+    [await rpc('place_order', { p_slug: slug, p_table: '', p_items: [{ id: paneerId, qty: 1 }] }), 'no_table'],
+    [await rpc('place_order', { p_slug: slug, p_table: '3', p_items: [{ id: paneerId, qty: 99 }] }), 'bad_qty'],
+    [await rpc('place_order', { p_slug: slug, p_table: '3', p_items: [{ id: 'made-up', qty: 1 }] }), 'unknown_item'],
+  ]
+  for (const [res, want] of checks) if (res.ok || res.body?.message !== want) fail(`expected ${want}, got ${JSON.stringify(res.body)}`)
+  const anonRead = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*`, { headers: { apikey: SUPABASE_KEY } })
+  if (anonRead.ok && (await anonRead.json()).length) fail('anyone can read orders')
+  const menuOnly = await ctx.newPage()
+  await menuOnly.goto(`${base}/?r=${slug}`)
+  await menuOnly.getByTestId('guest-menu').waitFor({ timeout: 20000 })
+  if (await menuOnly.getByTestId('add-to-order').count()) fail('Add buttons on the menu QR without a table')
 
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
+  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, logo, publish ${publishMs} ms, QR codes, guest sees the live menu, guest orders, kitchen accepts, guest sees status, cheating blocked`)
 } catch (err) {
   fail(err.stack ?? String(err))
 } finally {

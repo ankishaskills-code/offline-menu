@@ -56,7 +56,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      input: { menu: `${root}guest/index.html`, admin: `${root}guest/admin/index.html` },
+      input: { menu: `${root}guest/index.html`, admin: `${root}guest/admin/index.html`, kitchen: `${root}guest/kitchen/index.html` },
     },
   },
 })

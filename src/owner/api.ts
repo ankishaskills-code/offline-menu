@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { ModelConfig } from '../data/types'
 import { BUCKET, SUPABASE_KEY, SUPABASE_URL, publicFileUrl, publishedMenuPath } from '../lib/cloud'
 import { MAX_PHOTO_BYTES, MediaError, WARN_TRIANGLES, checkModelBytes, decode, resize, sniffPhoto } from '../lib/mediaCheck'
-import { draftSig, readDraft, spinKey, staleSpins, toPublishedFile, type Draft } from './draft'
+import { draftSig, orderList, readDraft, spinKey, staleSpins, toPublishedFile, type Draft } from './draft'
 
 /** Talks to the cloud: sign-in, restaurants, the saved menu, files and publishing. */
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -17,6 +17,7 @@ export interface RestaurantRow {
   is_active: boolean
   trial_ends_at: string
   published_at: string | null
+  kitchen_key: string
   created_at: string
 }
 
@@ -219,7 +220,17 @@ export async function publish(r: RestaurantRow, draft: Draft, onStep: (s: Publis
   await upload(publishedMenuPath(r.slug), new Blob([JSON.stringify(file)], { type: 'application/json' }), 'application/json', 30)
   next.publishedSig = draftSig(next)
   await saveDraft(r.id, next)
+  // What guests may order and at what price: the server checks every order against this
+  const { error: listErr } = await sb.from('menus').update({ published: orderList(next) }).eq('restaurant_id', r.id)
+  fail('Published, but ordering could not be updated', listErr)
   const { error } = await sb.from('restaurants').update({ published_at: now }).eq('id', r.id)
   fail('Published, but could not record the time', error)
   return next
+}
+
+/** Owner: a new kitchen link; the old one stops working at once. */
+export async function resetKitchenKey(restaurantId: string): Promise<string> {
+  const { data, error } = await sb.rpc('reset_kitchen_key', { p_restaurant: restaurantId })
+  fail('Could not make a new kitchen link', error)
+  return data as string
 }

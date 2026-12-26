@@ -4,6 +4,8 @@ import { useCustomer } from '../store/customerStore'
 import { ArButton } from './ArButton'
 import { GuestDetail } from './GuestDetail'
 import { GuestMenu } from './GuestMenu'
+import { GuestOrderLayer } from './GuestOrder'
+import { useGuestOrder } from './guestOrder'
 import { toGuestMenu } from './guestFile'
 import { menuFileUrl, readTarget } from './source'
 import { g } from './strings'
@@ -34,6 +36,7 @@ export function GuestApp() {
       const phoneHi = navigator.languages?.some((l) => l.toLowerCase().startsWith('hi'))
       if (phoneHi && settings['ui.languages'].includes('hi')) settings['ui.defaultLanguage'] = 'hi'
       useApp.getState().loadGuest(menu, settings)
+      useGuestOrder.getState().init(target.slug, target.table)
       useCustomer.getState().enterMenu()
       document.title = `${menu.restaurant.name} · Menu`
       setLoad({ state: 'ready', spins })
@@ -78,6 +81,7 @@ export function GuestApp() {
     <div style={style} lang={lang}>
       <GuestMenu table={target.table} spins={load.spins} />
       {openItemId && <GuestDetail spins={load.spins} />}
+      {!viewerItemId && <GuestOrderLayer />}
       {viewerItemId && (
         <Suspense fallback={<div className="fixed inset-0 z-50 bg-ink-950" />}>
           <Viewer3D actions={(item) => <ArButton item={item} variant="glass" />} />

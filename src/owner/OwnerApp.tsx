@@ -6,6 +6,7 @@ import { SLUG_RE, createRestaurant, myRestaurants, sb, slugAvailable, slugFrom, 
 import { emptyDraft, hasUnpublished, publishProblems } from './draft'
 import { ImportTab } from './ImportTab'
 import { MenuTab } from './MenuTab'
+import { OrdersTab } from './OrdersTab'
 import { QrTab } from './QrTab'
 import { RestaurantTab } from './RestaurantTab'
 import { useOwner } from './store'
@@ -290,9 +291,10 @@ function CreateRestaurant({ onCreated, onCancel }: { onCreated: (r: RestaurantRo
 
 /* ---------------- Dashboard ---------------- */
 
-type Tab = 'menu' | 'restaurant' | 'import' | 'qr' | 'account'
+type Tab = 'menu' | 'orders' | 'restaurant' | 'import' | 'qr' | 'account'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'menu', label: 'Menu' },
+  { id: 'orders', label: 'Orders' },
   { id: 'restaurant', label: 'Restaurant' },
   { id: 'import', label: 'Excel upload' },
   { id: 'qr', label: 'QR codes' },
@@ -365,6 +367,7 @@ function Dashboard({ email, onSwitch }: { email: string; onSwitch?: () => void }
       )}
       <main className="mx-auto max-w-5xl px-4 py-5">
         {tab === 'menu' && <MenuTab onGoImport={() => setTab('import')} />}
+        {tab === 'orders' && <OrdersTab />}
         {tab === 'restaurant' && <RestaurantTab />}
         {tab === 'import' && <ImportTab onDone={() => setTab('menu')} />}
         {tab === 'qr' && <QrTab />}

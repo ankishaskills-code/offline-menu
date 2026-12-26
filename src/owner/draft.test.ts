@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GuestFileSchema, toGuestMenu } from '../guest/guestFile'
-import { draftSig, emptyDraft, hasUnpublished, importRows, menuToCsv, newCategory, newItem, parseCsv, publishProblems, spinKey, staleSpins, toPublishedFile, TEMPLATE_CSV } from './draft'
+import { draftSig, emptyDraft, hasUnpublished, importRows, orderList, menuToCsv, newCategory, newItem, parseCsv, publishProblems, spinKey, staleSpins, toPublishedFile, TEMPLATE_CSV } from './draft'
 
 describe('owner draft', () => {
   it('imports the template: categories, prices, Hindi names', () => {
@@ -82,5 +82,22 @@ describe('owner draft', () => {
     expect(hasUnpublished(d)).toBe(false)
     d.menu.restaurant.tagline = 'New'
     expect(hasUnpublished(d)).toBe(true)
+  })
+
+  it('writes the price list orders are checked against, without hidden dishes', () => {
+    const d = emptyDraft('X')
+    const c = newCategory('Mains')
+    const off = { ...newCategory('Old'), isActive: false }
+    const a = { ...newItem(c.id, 'Dal'), priceMinor: 25000 }
+    const b = { ...newItem(c.id, 'Rice'), priceMinor: 9000, isAvailable: false }
+    const hidden = { ...newItem(c.id, 'Hidden'), isActive: false }
+    const old = newItem(off.id, 'Old dish')
+    d.menu.categories.push(c, off)
+    d.menu.items.push(a, b, hidden, old)
+    expect(orderList(d)).toEqual({ ordering: false, items: { [a.id]: { n: 'Dal', p: 25000, a: true }, [b.id]: { n: 'Rice', p: 9000, a: false } } })
+    d.settings.ordering = true
+    expect(orderList(d).ordering).toBe(true)
+    expect(GuestFileSchema.parse(toPublishedFile(d)).settings.ordering).toBe(true)
+    expect(toGuestMenu(GuestFileSchema.parse(toPublishedFile(d)), 'https://x/menu.json').settings['ordering.enabled']).toBe(true)
   })
 })
