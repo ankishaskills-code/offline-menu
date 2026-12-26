@@ -74,6 +74,12 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
   uploading it again. Nothing is deleted; bad rows are listed. Rows with the same dish name and a
   **Variety** column (Veg, Paneer, Half, Full…) become one dish with options.
 - **Language:** the QR menu always opens in English; Hindi only when the guest taps हि.
+- **Hindi names written for you:** typing "Butter Chicken" fills the Hindi name with "बटर चिकन"
+  (menu-style spelling, not a translation) for dishes, varieties and categories, and on Excel
+  upload when the Hindi column is empty. ~600 common menu words come from a hand-checked list,
+  other words are spelled by sound ("Mohit" → "मोहित"); free, offline, in the browser
+  (`src/lib/hindiName.ts`). The owner can change it; their own text is never replaced.
+  "✨ Fill Hindi names" fills every missing one in the menu at once.
 - **Publish:** the owner's browser photographs new or changed 3D dishes (24 angles), uploads them,
   then writes `published/<slug>/menu.json`. Guests see changes on their next page load.
 - **QR codes:** one for the menu and one per table; print table cards (or save a PDF) or download PNGs.

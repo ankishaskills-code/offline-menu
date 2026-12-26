@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { syncFromVariants } from '../lib/variants'
+import { toHindiName } from '../lib/hindiName'
 import { ALLERGENS } from '../data/allergenList'
 import { MenuDataSchema, type MenuData, type ParsedMenuData } from '../data/menuData'
 import { GuestFileSchema, makeGuestFile, type GuestFile } from '../guest/guestFile'
@@ -103,6 +104,28 @@ export function toPublishedFile(d: Draft, publishedAt = new Date().toISOString()
   const thumbs: Record<string, string> = {}
   for (const i of d.menu.items) for (const p of i.images) if (d.thumbs[p]) thumbs[p] = d.thumbs[p]
   return makeGuestFile(d.menu as MenuData, { publishedAt, spins, thumbs, allergens: ALLERGENS, settings: d.settings })
+}
+
+/* ---------------- Hindi names written automatically ---------------- */
+
+type Named = { name: string; i18n: Partial<Record<'en' | 'hi', Record<string, string>>> }
+const missingHi = (x: Named) => !x.i18n.hi?.name?.trim() && !!x.name.trim()
+const fillHi = (x: Named) => {
+  if (missingHi(x)) x.i18n = { ...x.i18n, hi: { ...(x.i18n.hi ?? {}), name: toHindiName(x.name) } }
+}
+
+/** How many dishes, varieties and categories have no Hindi name yet. */
+export function countMissingHindi(menu: DraftMenu): number {
+  return menu.categories.filter(missingHi).length + menu.items.reduce((n, i) => n + (missingHi(i) ? 1 : 0) + i.variants.filter(missingHi).length, 0)
+}
+
+/** Writes a Hindi name ("Paneer Tikka" → "पनीर टिक्का") wherever there is none. Names the owner wrote stay. */
+export function fillMissingHindi(menu: DraftMenu): void {
+  menu.categories.forEach(fillHi)
+  for (const i of menu.items) {
+    fillHi(i)
+    i.variants.forEach(fillHi)
+  }
 }
 
 /* ---------------- Menu from Excel / CSV ---------------- */
@@ -211,6 +234,7 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
       let cat = catByName.get(norm(catName))
       if (!cat) {
         cat = newCategory(catName)
+        fillHi(cat)
         out.categories.push(cat)
         catByName.set(norm(catName), cat)
         newCategories++
@@ -267,6 +291,9 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
       const n = parseInt(text(get(r, 'serves')), 10)
       item.serves = Number.isFinite(n) && n >= 1 && n <= 50 ? n : item.serves
     }
+    // No Hindi name in the sheet: write one from the English name (the owner can change it)
+    fillHi(item)
+    for (const v of item.variants) fillHi(v)
     if (!existing) {
       out.items.push(item)
       itemByName.set(norm(name), item)

@@ -119,9 +119,12 @@ try {
   // 3. Category + dish with photo and 3D model
   await tid('add-first-category').click()
   await tid('cat-name').fill('Starters')
+  if ((await tid('cat-name-hi').inputValue()) !== 'स्टार्टर्स') fail(`category Hindi name not written: ${await tid('cat-name-hi').inputValue()}`)
   await tid('cat-save').click()
   await tid('add-item').click()
   await tid('item-form-name').fill('Paneer Tikka')
+  // The Hindi name is written as the owner types
+  if ((await tid('item-form-name-hi').inputValue()) !== 'पनीर टिक्का') fail(`dish Hindi name not written: ${await tid('item-form-name-hi').inputValue()}`)
   await tid('item-form-price').fill('249')
   await tid('photo-input').setInputFiles(photoPath)
   await page.locator('img[src*="/r/"][src*="/img/"]').first().waitFor({ timeout: 30000 })
@@ -228,7 +231,7 @@ try {
 
   // 11b. Varieties on the guest's phone: "from ₹120 · 4 options", then the list on the dish page
   const flat = (t) => t.replace(/\s+/g, ' ').trim()
-  const chowCard = guest.getByTestId('item-card').filter({ hasText: 'Chowmein' })
+  const chowCard = guest.getByTestId('item-card').filter({ hasText: /Chowmein|चाउमीन/ })
   const cardText = flat(await chowCard.getByTestId('card-price').innerText())
   if (!/from ₹120 · 4 options/.test(cardText)) fail(`variety card price: "${cardText}"`)
   await chowCard.click()
@@ -244,6 +247,7 @@ try {
   await chowCard.click()
   const hiRows = (await guest.getByTestId('variant').allInnerTexts()).join(' ')
   if (!hiRows.includes('पनीर') || !hiRows.includes('चिकन')) fail(`Hindi variety names: ${hiRows}`)
+  if (!(await guest.getByTestId('detail-name').innerText()).includes('चाउमीन')) fail('dish name should be in Hindi (written automatically)')
   await guest.screenshot({ path: join(outDir, 'guest-varieties-hi.png') })
   await guest.goBack()
   await guest.getByTestId('lang-en').click()

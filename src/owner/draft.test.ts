@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GuestFileSchema, toGuestMenu } from '../guest/guestFile'
-import { draftSig, emptyDraft, hasUnpublished, importRows, menuToCsv, newCategory, newItem, parseCsv, publishProblems, spinKey, staleSpins, toPublishedFile, TEMPLATE_CSV } from './draft'
+import { countMissingHindi, draftSig, emptyDraft, fillMissingHindi, hasUnpublished, importRows, menuToCsv, newCategory, newItem, parseCsv, publishProblems, spinKey, staleSpins, toPublishedFile, TEMPLATE_CSV } from './draft'
 
 describe('owner draft', () => {
   it('imports the template: categories, prices, Hindi names', () => {
@@ -58,7 +58,8 @@ describe('owner draft', () => {
     expect(v.map((x) => x.name)).toEqual(['Veg', 'Paneer', 'Egg', 'Chicken', 'Schezwan'])
     expect(v[1].priceMinor).toBe(16000)
     expect(v[3].isAvailable).toBe(false)
-    expect(v[4].i18n).toEqual({})
+    // No Hindi in the sheet: written from the English name
+    expect(v[4].i18n.hi?.name).toBe('शेज़वान')
   })
 
   it('CSV export gives one row per variety and reads back the same', () => {
@@ -69,6 +70,30 @@ describe('owner draft', () => {
     expect(back.problems).toEqual([])
     const strip = (m: typeof first) => m.items.map((i) => [i.name, i.priceMinor, i.diet, i.variants.map((v) => [v.name, v.priceMinor, v.diet, v.isAvailable, v.i18n.hi?.name])])
     expect(strip(back.menu)).toEqual(strip(first))
+  })
+
+  it('writes missing Hindi names on upload and with "Fill Hindi names", keeping the owner\'s own', () => {
+    const r = importRows(emptyDraft('X').menu, [
+      ['Category', 'Name', 'Variety', 'Price', 'Name (Hindi)'],
+      ['Main Course', 'Dal Makhani', '', '220', ''],
+      ['Main Course', 'Shahi Paneer', '', '260', 'शाही पनीर स्पेशल'],
+      ['Chinese', 'Chowmein', 'Half', '80', ''],
+    ])
+    const m = r.menu
+    expect(m.categories.map((c) => c.i18n.hi?.name)).toEqual(['मेन कोर्स', 'चाइनीज़'])
+    expect(m.items.map((i) => i.i18n.hi?.name)).toEqual(['दाल मखनी', 'शाही पनीर स्पेशल', 'चाउमीन'])
+    expect(m.items[2].variants[0].i18n.hi?.name).toBe('हाफ')
+
+    const d = emptyDraft('X').menu
+    const c = newCategory('Desserts')
+    const a = newItem(c.id, 'Gulab Jamun')
+    const b = { ...newItem(c.id, 'Rasmalai'), i18n: { hi: { name: 'मेरी रसमलाई' } } }
+    d.categories.push(c)
+    d.items.push(a, b)
+    expect(countMissingHindi(d)).toBe(2)
+    fillMissingHindi(d)
+    expect(countMissingHindi(d)).toBe(0)
+    expect([d.categories[0].i18n.hi?.name, d.items[0].i18n.hi?.name, d.items[1].i18n.hi?.name]).toEqual(['डेज़र्ट्स', 'गुलाब जामुन', 'मेरी रसमलाई'])
   })
 
   it('needs Name and Price columns', () => {

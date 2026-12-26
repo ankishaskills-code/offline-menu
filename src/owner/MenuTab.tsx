@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Button, Confirm, Switch, TextInput, minorToPrice, priceToMinor } from '../admin/ui'
 import { DietMark } from '../customer/DietMark'
 import { ItemForm } from './ItemForm'
-import { newCategory, newItem, type DraftCategory, type DraftItem } from './draft'
+import { countMissingHindi, fillMissingHindi, newCategory, newItem, type DraftCategory, type DraftItem } from './draft'
+import { toHindiName } from '../lib/hindiName'
 import { sampleMenu } from './sample'
 import { useOwner } from './store'
 
@@ -56,6 +57,7 @@ export function MenuTab({ onGoImport }: { onGoImport: () => void }) {
     )
   }
 
+  const missingHi = countMissingHindi(draft.menu)
   const q = query.trim().toLowerCase()
   const shown = (catId: string) => items.filter((i) => i.categoryId === catId && (!q || i.name.toLowerCase().includes(q)))
 
@@ -67,6 +69,17 @@ export function MenuTab({ onGoImport }: { onGoImport: () => void }) {
           + Category
         </Button>
       </div>
+
+      {missingHi > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink-800 px-4 py-3 text-sm" data-testid="hindi-missing">
+          <span>
+            <b>{missingHi}</b> {missingHi === 1 ? 'name has' : 'names have'} no Hindi yet. Guests who tap हि see English there.
+          </span>
+          <Button kind="secondary" className="!px-4 !py-2 text-sm" onClick={() => edit((d) => fillMissingHindi(d.menu))} data-testid="fill-hindi">
+            ✨ Fill Hindi names
+          </Button>
+        </div>
+      )}
 
       {categories.map((c, ci) => {
         const list = shown(c.id)
@@ -298,15 +311,38 @@ function CategoryForm({ category, count, onSave, onClose, onDelete }: {
   category: DraftCategory; count: number; onSave: (c: DraftCategory) => void; onClose: () => void; onDelete: (count: number) => void
 }) {
   const [c, setC] = useState(category)
+  // The Hindi name follows the English one until the owner changes it by hand
+  const [hiAuto, setHiAuto] = useState(() => !category.i18n.hi?.name || category.i18n.hi.name === toHindiName(category.name))
+  const setHiName = (name: string) => setC((x) => ({ ...x, i18n: { ...x.i18n, hi: { ...x.i18n.hi, name } } }))
   return (
     <Sheet title="Category" onClose={onClose}>
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Name (English)</span>
-        <TextInput autoFocus maxLength={60} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} data-testid="cat-name" />
+        <TextInput
+          autoFocus
+          maxLength={60}
+          value={c.name}
+          onChange={(e) => {
+            const name = e.target.value
+            setC((x) => ({ ...x, name }))
+            if (hiAuto) setHiName(toHindiName(name))
+          }}
+          data-testid="cat-name"
+        />
       </label>
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Name (हिंदी) · optional</span>
-        <TextInput lang="hi" maxLength={60} value={c.i18n.hi?.name ?? ''} onChange={(e) => setC({ ...c, i18n: { ...c.i18n, hi: { ...c.i18n.hi, name: e.target.value } } })} />
+        <TextInput
+          lang="hi"
+          maxLength={60}
+          value={c.i18n.hi?.name ?? ''}
+          onChange={(e) => {
+            setHiName(e.target.value)
+            setHiAuto(!e.target.value)
+          }}
+          data-testid="cat-name-hi"
+        />
+        {hiAuto && c.i18n.hi?.name && <span className="mt-1 block text-xs text-muted">✨ Written for you · change it if it’s wrong</span>}
       </label>
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Short line under the name · optional</span>

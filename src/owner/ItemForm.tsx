@@ -9,6 +9,7 @@ import '../guest/guest-motion.css'
 import { useOwner } from './store'
 import { VariantsEditor, fromRows, toRows } from './VariantsEditor'
 import { syncFromVariants } from '../lib/variants'
+import { toHindiName } from '../lib/hindiName'
 
 type I18nKey = 'name' | 'description'
 
@@ -23,6 +24,8 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
   const [warn, setWarn] = useState<string[]>([])
   const [show3d, setShow3d] = useState(!!item.model)
   const [rows, setRows] = useState(() => toRows(item.variants))
+  // The Hindi name follows the English one until the owner changes it by hand
+  const [hiAuto, setHiAuto] = useState(() => !item.i18n.hi?.name || item.i18n.hi.name === toHindiName(item.name))
   const photoInput = useRef<HTMLInputElement>(null)
   const modelInput = useRef<HTMLInputElement>(null)
   if (!draft || !restaurant) return null
@@ -84,10 +87,30 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
     <Sheet title={isNew ? 'New dish' : 'Edit dish'} onClose={onClose} wide>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Dish name *">
-          <TextInput autoFocus={isNew} maxLength={80} value={it.name === 'New dish' ? '' : it.name} onChange={(e) => set({ name: e.target.value })} placeholder="Paneer Tikka" data-testid="item-form-name" />
+          <TextInput
+            autoFocus={isNew}
+            maxLength={80}
+            value={it.name === 'New dish' ? '' : it.name}
+            onChange={(e) => {
+              const name = e.target.value
+              setIt((x) => ({ ...x, name, ...(hiAuto ? { i18n: { ...x.i18n, hi: { ...x.i18n.hi, name: toHindiName(name) } } } : {}) }))
+            }}
+            placeholder="Paneer Tikka"
+            data-testid="item-form-name"
+          />
         </Field>
-        <Field label="Name in Hindi" hint="Optional">
-          <TextInput lang="hi" maxLength={80} value={it.i18n.hi?.name ?? ''} onChange={(e) => setHi('name', e.target.value)} placeholder="पनीर टिक्का" />
+        <Field label="Name in Hindi" hint={hiAuto && it.i18n.hi?.name ? '✨ Written for you · change it if it’s wrong' : 'Shown when a guest taps हि'}>
+          <TextInput
+            lang="hi"
+            maxLength={80}
+            value={it.i18n.hi?.name ?? ''}
+            onChange={(e) => {
+              setHi('name', e.target.value)
+              setHiAuto(!e.target.value)
+            }}
+            placeholder="पनीर टिक्का"
+            data-testid="item-form-name-hi"
+          />
         </Field>
         {rows.length ? (
           <Field label="Price (₹)">

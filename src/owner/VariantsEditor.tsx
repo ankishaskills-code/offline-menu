@@ -1,6 +1,7 @@
 import { Button, TextInput, minorToPrice, priceToMinor } from '../admin/ui'
 import type { Diet, Variant } from '../data/types'
 import { newId } from './draft'
+import { toHindiName } from '../lib/hindiName'
 
 /** One row while editing: the price stays text until Save. */
 export interface VariantRow {
@@ -10,6 +11,8 @@ export interface VariantRow {
   price: string
   diet: Diet
   isAvailable: boolean
+  /** The Hindi name follows the English one until the owner types their own */
+  hiAuto: boolean
 }
 
 export const toRows = (list: Variant[] = []): VariantRow[] =>
@@ -20,6 +23,7 @@ export const toRows = (list: Variant[] = []): VariantRow[] =>
     price: minorToPrice(v.priceMinor),
     diet: v.diet,
     isAvailable: v.isAvailable,
+    hiAuto: !v.i18n.hi?.name || v.i18n.hi.name === toHindiName(v.name),
   }))
 
 /** Rows → options, or the first problem to show. Empty rows are dropped. */
@@ -68,6 +72,7 @@ const blank = (diet: Diet): VariantRow => ({
   price: '',
   diet,
   isAvailable: true,
+  hiAuto: true,
 })
 
 const DIETS: { value: Diet; label: string }[] = [
@@ -102,7 +107,7 @@ export function VariantsEditor({ rows, onChange, defaultDiet }: { rows: VariantR
               <div className="flex flex-wrap items-center gap-2">
                 <TextInput
                   value={r.name}
-                  onChange={(e) => set(k, { name: e.target.value })}
+                  onChange={(e) => set(k, { name: e.target.value, ...(r.hiAuto ? { nameHi: toHindiName(e.target.value) } : {}) })}
                   maxLength={60}
                   placeholder={k === 0 ? 'Veg' : k === 1 ? 'Paneer' : 'Option'}
                   className="min-w-0 flex-1 !py-2"
@@ -114,7 +119,7 @@ export function VariantsEditor({ rows, onChange, defaultDiet }: { rows: VariantR
                 <TextInput
                   lang="hi"
                   value={r.nameHi}
-                  onChange={(e) => set(k, { nameHi: e.target.value })}
+                  onChange={(e) => set(k, { nameHi: e.target.value, hiAuto: !e.target.value })}
                   maxLength={60}
                   placeholder="हिंदी नाम (optional)"
                   className="min-w-0 flex-1 !py-1.5 text-sm"
