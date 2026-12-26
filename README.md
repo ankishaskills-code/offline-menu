@@ -112,6 +112,23 @@ E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:
 E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:super
 ```
 
+## Launch checklist (SaaS 5)
+
+Until launch the site runs on GitHub Pages and the free Supabase project. At launch:
+
+1. **Domain:** buy one (e.g. from Cloudflare Registrar). Print QR codes only after this, since
+   the link inside a QR code cannot change.
+2. **Website:** Cloudflare Pages (free) on the domain; set `VITE_SUPABASE_URL` /
+   `VITE_SUPABASE_KEY` and build with `GUEST_BASE=/`.
+3. **Supabase Auth → URL configuration:** Site URL and redirect URLs to `https://<domain>/admin/`.
+4. **Emails (Brevo, free 300/day):** verify the domain in Brevo (SPF/DKIM DNS records), then
+   Supabase Auth → SMTP settings → Brevo SMTP, sender `noreply@<domain>`; raise Auth → Rate
+   limits → emails per hour (default 30) to 100–200. Optional: Cloudflare Email Routing for
+   `hello@<domain>` to Gmail.
+5. **Photos and menus on Cloudflare R2** (custom domain such as `files.<domain>`), so phone
+   traffic does not count against Supabase.
+6. **Supabase Auth:** turn on leaked password protection.
+
 ## How offline works
 
 - The app is served from files inside the APK (`https://localhost`); there is no `server.url`.
