@@ -92,6 +92,16 @@ await page.getByText('मिठाइयाँ').first().waitFor()
 await page.screenshot({ path: join(outDir, 'menu-hi.png') })
 await tid('lang-en').click()
 
+// 4b. A phone set to Hindi still opens in English (Hindi only when the guest taps हि)
+{
+  const hiCtx = await browser.newContext({ ...devices['Pixel 7'], locale: 'hi-IN' })
+  const hp = await hiCtx.newPage()
+  await hp.goto(`${base}/?r=demo&t=2`)
+  await hp.getByTestId('guest-menu').waitFor({ timeout: 20000 })
+  if ((await hp.locator('html').getAttribute('lang')) !== 'en') fail('Hindi phone did not open in English')
+  await hiCtx.close()
+}
+
 // 5. Search and filters
 await tid('search').fill('paneer')
 await page.waitForTimeout(200)

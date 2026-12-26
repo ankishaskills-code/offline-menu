@@ -30,9 +30,8 @@ export function GuestApp() {
       if (res.status === 404 || res.status === 403 || res.status === 400) return setLoad({ state: 'missing' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const { menu, settings, spins } = toGuestMenu(await res.json(), url)
-      // A guest's phone may be set to Hindi
-      const phoneHi = navigator.languages?.some((l) => l.toLowerCase().startsWith('hi'))
-      if (phoneHi && settings['ui.languages'].includes('hi')) settings['ui.defaultLanguage'] = 'hi'
+      // Every guest starts in English; Hindi only when they tap हि (even on a phone set to Hindi)
+      settings['ui.defaultLanguage'] = 'en'
       useApp.getState().loadGuest(menu, settings)
       useCustomer.getState().enterMenu()
       document.title = `${menu.restaurant.name} · Menu`
@@ -57,8 +56,7 @@ export function GuestApp() {
     )
   }
   if (load.state !== 'ready' || !menu) {
-    const hiPhone = navigator.languages?.some((l) => l.toLowerCase().startsWith('hi'))
-    const l = hiPhone ? 'hi' : 'en'
+    const l = 'en'
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center" data-testid="guest-error">
         <p className="text-lg font-semibold">{load.state === 'missing' ? g(l, 'notFound') : g(l, 'loadFailed')}</p>
@@ -66,7 +64,7 @@ export function GuestApp() {
           <p className="text-sm text-muted">{g(l, 'notFoundHint')}</p>
         ) : (
           <button onClick={fetchMenu} className="rounded-full bg-gold px-6 py-3 font-semibold text-ink-950">
-            {l === 'hi' ? 'फिर कोशिश करें' : 'Try again'}
+            Try again
           </button>
         )}
       </div>
