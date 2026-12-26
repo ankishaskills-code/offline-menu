@@ -94,6 +94,33 @@ export const MenuDataSchema = z.object({
       }),
     )
     .max(2000),
+  // Discounts the owner sets up (QR menu): "Sunday Special: Veg Fried Rice ₹199", "Happy Hours 20% off"
+  offers: z
+    .array(
+      z.object({
+        id: IdSchema,
+        label: z.string().min(1).max(40),
+        // What it is on: dishes / varieties ("itemId" or "itemId:variantId"), one category, or the whole menu
+        scope: z.enum(['items', 'category', 'all']),
+        itemKeys: z.array(z.string().max(140)).max(200).default([]),
+        categoryId: z.string().max(64).optional(),
+        // New price (one dish or variety only) or % off
+        kind: z.enum(['price', 'percent']),
+        value: z.number().int().min(0).max(100_000_000),
+        // When: days of the week (0 Sunday … 6 Saturday; none = every day), dates, hours (India time)
+        days: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+        startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        endTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        // On other days show "Every Sunday ₹199" to bring guests back
+        teaser: z.boolean().default(false),
+        isActive: z.boolean().default(true),
+        i18n: I18nSchema,
+      }),
+    )
+    .max(100)
+    .default([]),
 })
 
 export type MenuData = z.input<typeof MenuDataSchema>

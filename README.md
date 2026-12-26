@@ -73,6 +73,12 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
   menu is updated, so rates can be changed by downloading the menu, editing it in Excel and
   uploading it again. Nothing is deleted; bad rows are listed. Rows with the same dish name and a
   **Variety** column (Veg, Paneer, Half, Full…) become one dish with options.
+- **Offers (optional):** an "Offers" tab for discounts on a dish, one variety, a category or the
+  whole menu — a new price or % off — on chosen weekdays, dates and hours ("Sunday Special: Veg
+  Fried Rice ₹249 → ₹199", "Happy Hours 3–6 pm 20% off"). The guest's phone switches them on and
+  off by itself in India time (no publishing each week). Guests see a "Today's offers" strip, the old
+  price crossed out and a badge; an optional teaser shows "Every Sunday: ₹199" on other days.
+  Offers live in the menu draft (`menu.offers`), so no database change (`src/lib/offers.ts`).
 - **Language:** the QR menu always opens in English; Hindi only when the guest taps हि.
 - **Hindi names written for you:** typing "Butter Chicken" fills the Hindi name with "बटर चिकन"
   (menu-style spelling, not a translation) for dishes, varieties and categories, and on Excel

@@ -58,7 +58,7 @@ export function readDraft(data: unknown, name: string): Draft {
   return r.success ? r.data : emptyDraft(name)
 }
 
-export function newId(prefix: 'c' | 'i' | 'v'): string {
+export function newId(prefix: 'c' | 'i' | 'v' | 'o'): string {
   const b = crypto.getRandomValues(new Uint8Array(6))
   return `${prefix}_${[...b].map((x) => x.toString(36).padStart(2, '0')).join('').slice(0, 10)}`
 }

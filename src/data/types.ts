@@ -60,6 +60,24 @@ export interface ModelConfig {
   steam?: 0 | 1 | 2 | 3
 }
 
+export interface Offer {
+  id: string
+  label: string
+  scope: 'items' | 'category' | 'all'
+  itemKeys: string[]
+  categoryId?: string
+  kind: 'price' | 'percent'
+  value: number
+  days: number[]
+  startDate?: string
+  endDate?: string
+  startTime?: string
+  endTime?: string
+  teaser: boolean
+  isActive: boolean
+  i18n: I18n
+}
+
 export interface Variant {
   id: string
   name: string
@@ -103,5 +121,7 @@ export interface Menu {
   categories: Category[]
   items: MenuItem[]
   allergens: Allergen[]
+  /** QR menu offers (discounts by day / date / time) */
+  offers?: Offer[]
   assets: Record<string, Asset>
 }

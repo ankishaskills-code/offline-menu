@@ -123,6 +123,7 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
       .map((c, idx) => ({ id: c.id, name: c.name, description: c.description, imageAssetId: asset(c.image, 'image'), sortOrder: idx, isActive: true, i18n: c.i18n })),
     items,
     allergens: file.allergens as Allergen[],
+    offers: data.offers.filter((o) => o.isActive),
     assets,
   }
 

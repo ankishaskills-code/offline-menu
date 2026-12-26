@@ -10,13 +10,16 @@ import { DietMark, SpiceLevel } from '../customer/DietMark'
 import { SteamOverlay } from '../customer/SteamOverlay'
 import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
-import { dietsOf, dishAvailable, priceFrom, shownVariants } from '../lib/variants'
+import { dietsOf, dishAvailable, shownVariants } from '../lib/variants'
+import { priceView, whenText } from '../lib/offers'
+import { useIndiaNow } from './useIndiaNow'
 import { g, PLATFORM_NAME } from './strings'
 
 /** Portrait phone menu: restaurant header, sticky search + categories, dishes in two columns. */
 export function GuestMenu({ table, spins }: { table: string; spins: Record<string, string> }) {
   const { menu, settings, lang, setLang } = useApp()
   const { filters, setFilters, clearFilters, openItem } = useCustomer()
+  const now = useIndiaNow()
   const [activeCat, setActiveCat] = useState<string | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const chipsRef = useRef<HTMLDivElement>(null)
@@ -24,6 +27,16 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
   const visible = useMemo(() => (menu ? filterItems(menu.items, menu.categories, filters) : []), [menu, filters])
   const sections = useMemo(() => (menu ? groupByCategory(visible, menu.categories) : []), [menu, visible])
   const browseIds = useMemo(() => sections.flatMap((s) => s.items.map((i) => i.id)), [sections])
+  // Dishes with an offer on right now (for the strip at the top)
+  const deals = useMemo(
+    () =>
+      (menu?.offers?.length ? visible : [])
+        .filter((i) => i.isAvailable)
+        .map((item) => ({ item, pv: priceView(item, shownVariants(item, filters.diet), menu?.offers, now) }))
+        .filter((x) => x.pv.deal)
+        .slice(0, 20),
+    [menu, visible, filters.diet, now],
+  )
 
   // Highlight the category in view and keep its chip visible
   useEffect(() => {
@@ -154,6 +167,29 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
       </div>
 
       <main className="px-4">
+        {deals.length > 0 && (
+          <section className="pt-5" data-testid="today-offers">
+            <h2 className="mb-2 text-sm font-semibold">🔥 {g(lang, 'todaysOffers')}</h2>
+            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+              {deals.map(({ item, pv }) => (
+                <button
+                  key={item.id}
+                  onClick={() => openItem(item.id, browseIds)}
+                  className="w-44 shrink-0 rounded-2xl border border-chili/40 bg-chili/10 p-3 text-left active:scale-[0.97]"
+                  data-testid="offer-chip"
+                >
+                  <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-chili">{tr(pv.deal!.offer, 'label', lang)}</span>
+                  <span className="block truncate text-sm font-semibold">{tr(item, 'name', lang)}</span>
+                  <span className="text-sm">
+                    {pv.was !== null && <s className="text-xs text-muted">{formatPrice(pv.was, r.currencySymbol, r.currencyCode)}</s>}{' '}
+                    <b style={{ color: r.primaryColor }}>{formatPrice(pv.price, r.currencySymbol, r.currencyCode)}</b>
+                  </span>
+                  <span className="block truncate text-[11px] text-muted">{whenText(pv.deal!.offer, lang)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {sections.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-20 text-center">
             <p className="text-muted">{t(lang, 'noResults')}</p>
@@ -194,14 +230,17 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
 const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuItem; spin?: string; onOpen: () => void }) {
   const { menu, settings, lang } = useApp()
   const diet = useCustomer((s) => s.filters.diet)
+  const now = useIndiaNow()
   if (!menu || !settings) return null
   const r = menu.restaurant
+  const money = (m: number) => formatPrice(m, r.currencySymbol, r.currencyCode)
   // Cards use the photo's small copy when there is one (much less mobile data)
   const photo = menu.assets[item.thumbnailAssetId ?? '']
   const img = assetUrl(menu.assets[photo?.thumbAssetId ?? ''] ?? photo)
   const moving = settings['menu.spinCards']
   const steam = item.modelConfig.steam ?? 0
   const opts = shownVariants(item, diet)
+  const pv = priceView(item, opts, menu.offers, now)
   return (
     <button
       onClick={onOpen}
@@ -218,6 +257,11 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
           </span>
         )}
         {item.modelAssetId && <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">3D</span>}
+        {pv.deal && (
+          <span className="absolute bottom-2 left-2 max-w-[90%] truncate rounded-full bg-chili px-2 py-0.5 text-[10px] font-bold text-white shadow" data-testid="offer-badge">
+            🔥 {tr(pv.deal.offer, 'label', lang)}
+          </span>
+        )}
       </div>
       <div className="space-y-1 p-3">
         <div className="flex items-center gap-1.5">
@@ -229,16 +273,23 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
         <p className="line-clamp-2 min-h-[2rem] text-xs leading-4 text-muted">{tr(item, 'shortDesc', lang)}</p>
         <div className="flex items-center justify-between pt-0.5">
           <span className="text-sm font-semibold" style={{ color: r.primaryColor }} data-testid="card-price">
-            {opts.length ? (
-              <PriceFrom lang={lang} price={formatPrice(priceFrom(item, diet), r.currencySymbol, r.currencyCode)} count={opts.length} />
-            ) : (
-              formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)
-            )}
+            {pv.was !== null && (
+              <s className="text-xs font-normal text-muted" data-testid="card-was">
+                {money(pv.was)}
+              </s>
+            )}{' '}
+            {opts.length ? <PriceFrom lang={lang} price={money(pv.price)} count={opts.length} /> : money(pv.price)}
           </span>
           <span className="text-xs">
             <SpiceLevel level={item.spiceLevel} />
           </span>
         </div>
+        {pv.teaser && (
+          <p className="text-[11px] font-medium leading-4" style={{ color: r.accentColor }} data-testid="offer-teaser">
+            🔥 {whenText(pv.teaser.offer, lang)}: {pv.teaserVariant ? `${tr(pv.teaserVariant, 'name', lang)} ` : ''}
+            {money(pv.teaser.now)}
+          </p>
+        )}
         {!dishAvailable(item) && <p className="text-xs font-medium text-chili">{t(lang, 'unavailable')}</p>}
       </div>
     </button>

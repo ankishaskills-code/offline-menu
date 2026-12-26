@@ -12,13 +12,16 @@ import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
 import { PriceFrom } from './GuestMenu'
 import { g } from './strings'
-import { dietsOf, dishAvailable, priceFrom, shownVariants } from '../lib/variants'
+import { dietsOf, dishAvailable, shownVariants } from '../lib/variants'
+import { priceView, untilText, whenText } from '../lib/offers'
+import { useIndiaNow } from './useIndiaNow'
 
 /** A dish full screen on the phone: turning dish on top, then everything about it. */
 export function GuestDetail({ spins }: { spins: Record<string, string> }) {
   const { menu, settings, lang } = useApp()
   const { openItemId, browseList, closeItem, step, openViewer } = useCustomer()
   const diet = useCustomer((x) => x.filters.diet)
+  const now = useIndiaNow()
   const scrollRef = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
@@ -38,6 +41,8 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
   const steam = item.modelConfig.steam ?? 0
   // Under the Veg filter only the veg options show (Chowmein: Veg and Paneer)
   const opts = shownVariants(item, diet)
+  const pv = priceView(item, opts, menu.offers, now)
+  const money = (m: number) => formatPrice(m, r.currencySymbol, r.currencyCode)
 
   const onDown = (e: PointerEvent) => (swipe.current = { x: e.clientX, y: e.clientY })
   const onUp = (e: PointerEvent) => {
@@ -100,20 +105,30 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-3">
             <p className="text-2xl font-semibold" style={{ color: r.primaryColor }} data-testid="detail-price">
-              {opts.length ? (
-                <PriceFrom lang={lang} price={formatPrice(priceFrom(item, diet), r.currencySymbol, r.currencyCode)} count={opts.length} />
-              ) : (
-                formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)
-              )}
+              {pv.was !== null && <s className="text-lg font-normal text-muted">{money(pv.was)}</s>}{' '}
+              {opts.length ? <PriceFrom lang={lang} price={money(pv.price)} count={opts.length} /> : money(pv.price)}
             </p>
             {!opts.length && <p className="text-sm text-muted">{t(lang, item.diet as StringKey)}</p>}
           </div>
+
+          {pv.deal && (
+            <p className="mt-3 rounded-xl bg-chili/15 px-4 py-2.5 text-sm font-semibold text-chili" data-testid="detail-offer">
+              🔥 {tr(pv.deal.offer, 'label', lang)}
+              {untilText(pv.deal.offer, lang) && <span className="font-normal"> · {untilText(pv.deal.offer, lang)}</span>}
+            </p>
+          )}
+          {pv.teaser && (
+            <p className="mt-3 rounded-xl px-4 py-2.5 text-sm font-medium" style={{ background: `${r.accentColor}22`, color: r.accentColor }} data-testid="detail-teaser">
+              🔥 {tr(pv.teaser.offer, 'label', lang)} · {whenText(pv.teaser.offer, lang)}: {pv.teaserVariant ? `${tr(pv.teaserVariant, 'name', lang)} ` : ''}
+              {money(pv.teaser.now)}
+            </p>
+          )}
 
           {opts.length > 0 && (
             <div className="mt-4 overflow-hidden rounded-2xl bg-ink-800" data-testid="variants">
               <p className="px-4 pb-1 pt-3 text-[11px] font-semibold caps text-muted">{g(lang, 'choose')}</p>
               <ul className="divide-y divide-ink-700">
-                {opts.map((v) => (
+                {pv.variants.map(({ v, deal }) => (
                   <li key={v.id} className={`flex items-center gap-3 px-4 py-3 ${v.isAvailable ? '' : 'opacity-50'}`} data-testid="variant">
                     <DietMark diet={v.diet} size={14} />
                     <span className="min-w-0 flex-1">
@@ -121,7 +136,8 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
                       {!v.isAvailable && <span className="block text-xs text-chili">{t(lang, 'unavailable')}</span>}
                     </span>
                     <span className="font-semibold" style={{ color: r.primaryColor }} data-testid="variant-price">
-                      {formatPrice(v.priceMinor, r.currencySymbol, r.currencyCode)}
+                      {deal && <s className="text-xs font-normal text-muted">{money(deal.was)}</s>}{' '}
+                      {money(deal?.now ?? v.priceMinor)}
                     </span>
                   </li>
                 ))}

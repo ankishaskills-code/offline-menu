@@ -184,6 +184,30 @@ try {
   if (!/4 options · Veg, Paneer, Egg, Chicken/.test(listed)) fail(`dish list shows "${listed}"`)
   if ((await tid('item-price-from').textContent()).trim() !== 'from ₹120') fail('list should show the lowest variety price')
 
+  // 5d. Offers (optional): one on now for every day, one only tomorrow shown as a teaser today
+  const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const todayIndia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(new Date()))
+  const tomorrow = (todayIndia + 1) % 7
+  await tid('tab-offers').click()
+  await tid('offers-empty').waitFor()
+  await tid('offer-new').click()
+  await tid('offer-label').fill('Chef Special')
+  if (!(await tid('offer-label-hi').inputValue())) fail('offer Hindi name not written')
+  await tid('offer-pick').filter({ hasText: 'Paneer Tikka' }).click()
+  await tid('offer-value').fill('249')
+  await tid('offer-save').click()
+  await tid('offer-new').click()
+  await tid('offer-label').fill('Weekend Deal')
+  await tid('offer-pick').filter({ hasText: 'Chowmein · Veg' }).click()
+  await tid('offer-value').fill('99')
+  await tid(`offer-day-${tomorrow}`).click()
+  await tid('offer-teaser').click()
+  await tid('offer-save').click()
+  const statuses = await tid('offer-status').allInnerTexts()
+  if (statuses.join() !== 'On now,Scheduled') fail(`offer statuses: ${statuses}`)
+  await page.screenshot({ path: join(outDir, 'offers-tab.png') })
+  await tid('tab-menu').click()
+
   // 6. Logo
   await tid('tab-restaurant').click()
   await tid('logo-input').setInputFiles(photoPath)
@@ -232,6 +256,18 @@ try {
   if (!/-s\.(webp|jpg|png)$/.test(plateSrc)) fail(`card photo is not the small copy: ${plateSrc}`)
   await guest.screenshot({ path: join(outDir, 'guest.png') })
 
+  const flatText = (t) => t.replace(/\s+/g, ' ').trim()
+  // 11a. Offers: "Today's offers" strip, crossed-out price and badge; tomorrow's offer as a teaser
+  await guest.getByTestId('today-offers').waitFor()
+  const strip = flatText(await guest.getByTestId('offer-chip').first().innerText())
+  if (!/Chef Special.*Paneer Tikka.*₹299 ₹249/i.test(strip)) fail(`today's offers strip: "${strip}"`)
+  const paneerCard = guest.getByTestId('item-card').filter({ hasText: 'Paneer Tikka' })
+  if ((await paneerCard.getByTestId('card-was').innerText()) !== '₹299') fail('crossed-out normal price missing')
+  if (!(await paneerCard.getByTestId('offer-badge').innerText()).includes('Chef Special')) fail('offer badge missing')
+  const teaser = await guest.getByTestId('item-card').filter({ hasText: 'Chowmein' }).getByTestId('offer-teaser').innerText()
+  if (!flatText(teaser).includes(`Every ${DAY_NAMES[tomorrow]}: Veg ₹99`)) fail(`teaser: "${teaser}"`)
+  await guest.screenshot({ path: join(outDir, 'guest-offers.png') })
+
   // 11b. Varieties on the guest's phone: "from ₹120 · 4 options", then the list on the dish page
   const flat = (t) => t.replace(/\s+/g, ' ').trim()
   const chowCard = guest.getByTestId('item-card').filter({ hasText: /Chowmein|चाउमीन/ })
@@ -262,7 +298,7 @@ try {
   if ((await guest.getByTestId('variant').count()) !== 2) fail('Veg filter should show only Veg and Paneer')
 
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, dish with 4 varieties (list, guest card, Hindi, Veg filter), logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
+  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, dish with 4 varieties (list, guest card, Hindi, Veg filter), offers (today + teaser), logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
 } catch (err) {
   fail(err.stack ?? String(err))
 } finally {

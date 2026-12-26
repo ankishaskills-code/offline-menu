@@ -9,6 +9,7 @@ import { MenuTab } from './MenuTab'
 import { AccountTab } from './AccountTab'
 import { STATE_COLOR, planStatus } from './plan'
 import { QrTab } from './QrTab'
+import { OffersTab } from './OffersTab'
 import { RestaurantTab } from './RestaurantTab'
 import { useOwner } from './store'
 import { SuperAdmin } from '../super/SuperAdmin'
@@ -315,9 +316,10 @@ function CreateRestaurant({ onCreated, onCancel }: { onCreated: (r: RestaurantRo
 
 /* ---------------- Dashboard ---------------- */
 
-type Tab = 'menu' | 'restaurant' | 'import' | 'qr' | 'account'
+type Tab = 'menu' | 'offers' | 'restaurant' | 'import' | 'qr' | 'account'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'menu', label: 'Menu' },
+  { id: 'offers', label: 'Offers' },
   { id: 'restaurant', label: 'Restaurant' },
   { id: 'import', label: 'Excel upload' },
   { id: 'qr', label: 'QR codes' },
@@ -391,6 +393,7 @@ function Dashboard({ email, onSwitch }: { email: string; onSwitch?: () => void }
       )}
       <main className="mx-auto max-w-5xl px-4 py-5">
         {tab === 'menu' && <MenuTab onGoImport={() => setTab('import')} />}
+        {tab === 'offers' && <OffersTab />}
         {tab === 'restaurant' && <RestaurantTab />}
         {tab === 'import' && <ImportTab onDone={() => setTab('menu')} />}
         {tab === 'qr' && <QrTab />}
