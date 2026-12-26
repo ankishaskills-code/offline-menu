@@ -4,19 +4,22 @@ import { ALLERGENS } from '../data/allergenList'
 import { uploadModel, uploadPhoto } from './api'
 import type { DraftItem } from './draft'
 import { Sheet } from './MenuTab'
+import { MovingPhoto } from '../guest/MovingPhoto'
+import '../guest/guest-motion.css'
 import { useOwner } from './store'
 
 type I18nKey = 'name' | 'description'
 
 /** Everything about one dish. Changes are kept only when Save is pressed. */
 export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: DraftItem; isNew: boolean; onSave: (i: DraftItem) => void; onClose: () => void; onDelete: () => void }) {
-  const { draft, restaurant } = useOwner()
+  const { draft, restaurant, edit } = useOwner()
   const [it, setIt] = useState<DraftItem>(structuredClone(item))
   const [price, setPrice] = useState(isNew ? '' : minorToPrice(item.priceMinor))
   const [ingredients, setIngredients] = useState(item.ingredients.map((g) => (typeof g === 'string' ? g : g.name)).join(', '))
   const [busy, setBusy] = useState<'' | 'photo' | 'model'>('')
   const [err, setErr] = useState('')
   const [warn, setWarn] = useState<string[]>([])
+  const [show3d, setShow3d] = useState(!!item.model)
   const photoInput = useRef<HTMLInputElement>(null)
   const modelInput = useRef<HTMLInputElement>(null)
   if (!draft || !restaurant) return null
@@ -32,7 +35,11 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
     setBusy('photo')
     try {
       const urls: string[] = []
-      for (const f of [...files].slice(0, 10 - it.images.length)) urls.push(await uploadPhoto(restaurant.id, f))
+      for (const f of [...files].slice(0, 10 - it.images.length)) {
+        const { url, thumb } = await uploadPhoto(restaurant.id, f)
+        urls.push(url)
+        edit((d) => void (d.thumbs[url] = thumb))
+      }
       setIt((x) => ({ ...x, images: [...x.images, ...urls].slice(0, 10) }))
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -124,11 +131,39 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
         <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void addPhotos(e.target.files).finally(() => (e.target.value = ''))} data-testid="photo-input" />
       </div>
 
-      {/* 3D model */}
+      {/* How the photo moves on the menu (dishes without 3D) */}
+      {it.images[0] && !it.model && (
+        <div className="flex gap-4 rounded-2xl bg-ink-900 p-4">
+          <div className="relative aspect-[4/3] w-32 shrink-0 overflow-hidden rounded-xl bg-ink-700" data-testid="motion-preview">
+            <MovingPhoto src={draft.thumbs[it.images[0]] ?? it.images[0]} motion={it.photoMotion} eager />
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="font-medium">Movement on the menu</p>
+            <Segmented
+              value={it.photoMotion}
+              onChange={(v) => set({ photoMotion: v })}
+              testId="photo-motion"
+              options={[
+                { value: 'zoom', label: 'Slow zoom' },
+                { value: 'turn', label: 'Plate turns' },
+                { value: 'none', label: 'Still' },
+              ]}
+            />
+            <p className="text-xs text-muted">“Plate turns” suits round plates photographed from above.</p>
+          </div>
+        </div>
+      )}
+
+      {/* 3D model: optional add-on */}
+      {!show3d ? (
+        <button onClick={() => setShow3d(true)} className="w-full rounded-2xl border border-dashed border-ink-600 px-4 py-3 text-left text-sm" data-testid="show-3d">
+          <span className="font-medium">＋ 3D model</span> <span className="text-muted">· optional add-on for special dishes (turn around + see on table)</span>
+        </button>
+      ) : (
       <div className="rounded-2xl bg-ink-900 p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="font-medium">3D model</p>
+            <p className="font-medium">3D model <span className="text-xs font-normal text-muted">(optional)</span></p>
             <p className="text-xs text-muted">{it.model ? 'Guests can turn this dish around and see it on their table (AR).' : 'Upload a .glb file of the dish (we can make one for you).'}</p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -159,6 +194,7 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
           </p>
         ))}
       </div>
+      )}
 
       <Field label="Hot steam">
         <Segmented

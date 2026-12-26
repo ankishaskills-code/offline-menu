@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GuestFileSchema } from '../guest/guestFile'
+import { GuestFileSchema, toGuestMenu } from '../guest/guestFile'
 import { draftSig, emptyDraft, hasUnpublished, importRows, menuToCsv, newCategory, newItem, parseCsv, publishProblems, spinKey, staleSpins, toPublishedFile, TEMPLATE_CSV } from './draft'
 
 describe('owner draft', () => {
@@ -58,6 +58,21 @@ describe('owner draft', () => {
     const file = GuestFileSchema.parse(toPublishedFile(d))
     expect(file.spins).toEqual({ [a.id]: 'https://x/a.webp' })
     expect(file.allergens.length).toBe(14)
+  })
+
+  it('publishes small card copies of photos, and the guest menu uses them', () => {
+    const d = emptyDraft('X')
+    const c = newCategory('Mains')
+    const a = { ...newItem(c.id, 'A'), images: ['https://x/a.webp'], photoMotion: 'turn' as const }
+    d.menu.categories.push(c)
+    d.menu.items.push(a)
+    d.thumbs = { 'https://x/a.webp': 'https://x/a-s.webp', 'https://x/old.webp': 'https://x/old-s.webp' }
+    const file = toPublishedFile(d)
+    expect(file.thumbs).toEqual({ 'https://x/a.webp': 'https://x/a-s.webp' })
+    const g = toGuestMenu(file, 'https://x/menu.json')
+    const item = g.menu.items[0]
+    expect(item.photoMotion).toBe('turn')
+    expect(g.menu.assets[g.menu.assets[item.thumbnailAssetId!].thumbAssetId!].relPath).toBe('https://x/a-s.webp')
   })
 
   it('knows when changes are not live yet', () => {

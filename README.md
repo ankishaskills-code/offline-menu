@@ -61,6 +61,10 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
 - **Menu:** categories and dishes; price and "in stock" change right in the list; dish form with
   photos (resized to WebP in the browser), 3D model (.glb, opened first to catch broken files),
   size, steam, spice, Hindi name/description, ingredients, allergens, bestseller, hide.
+- **Photo dishes move too:** dishes without a 3D model get a gentle "slow zoom" or "plate turns"
+  movement on the menu (CSS transform only, paused off screen). 3D is an optional add-on per dish.
+- **Fast on mobile data:** every photo is uploaded with a 480 px card copy (~30–50 KB); the menu
+  cards use it and the full photo loads only on the dish page. Publish makes missing copies.
 - **Excel upload:** `.xlsx` or CSV, one dish per row (template in the app). A dish already in the
   menu is updated, so rates can be changed by downloading the menu, editing it in Excel and
   uploading it again. Nothing is deleted; bad rows are listed.

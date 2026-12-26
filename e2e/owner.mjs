@@ -109,6 +109,7 @@ try {
   await tid('item-form-price').fill('249')
   await tid('photo-input').setInputFiles(photoPath)
   await page.locator('img[src*="/r/"][src*="/img/"]').first().waitFor({ timeout: 30000 })
+  await tid('show-3d').click() // 3D is an optional add-on, folded at first
   await tid('model-input').setInputFiles(join(root, 'public/demo/models/paneer-tikka.glb'))
   await tid('model-ok').waitFor({ timeout: 60000 })
   await tid('item-form-save').click()
@@ -130,6 +131,14 @@ try {
   await prices.nth(1).fill('95')
   await prices.nth(1).press('Enter')
   await tid('item-available').nth(1).click()
+
+  // 5b. A dish with only a photo: the photo moves on the menu (no 3D needed)
+  await tid('item-name').nth(1).click()
+  await tid('photo-input').setInputFiles(photoPath)
+  await tid('motion-preview').waitFor({ timeout: 30000 })
+  if (await tid('add-model').count()) fail('3D section should start folded (optional add-on)')
+  await tid('photo-motion').getByText('Plate turns').click()
+  await tid('item-form-save').click()
 
   // 6. Logo
   await tid('tab-restaurant').click()
@@ -172,10 +181,15 @@ try {
   for (const want of ['E2E Test Dhaba', 'Test kitchen', 'Paneer Tikka', 'Gulab Jamun', '₹299', 'Desserts']) if (!body.includes(want)) fail(`guest menu misses "${want}"`)
   if (!body.includes('Not available today')) fail('guest menu does not show the sold-out dish as unavailable')
   await guest.locator('[data-testid="spin"][data-ready="yes"]').first().waitFor({ timeout: 30000 })
+  // The photo dish turns its plate, using the small card-size copy of the photo
+  const plate = guest.locator('[data-testid="item-card"] [data-testid="moving-photo"][data-motion="turn"] img').last()
+  await plate.waitFor({ timeout: 10000 })
+  const plateSrc = await plate.getAttribute('src')
+  if (!/-s\.(webp|jpg|png)$/.test(plateSrc)) fail(`card photo is not the small copy: ${plateSrc}`)
   await guest.screenshot({ path: join(outDir, 'guest.png') })
 
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
+  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
 } catch (err) {
   fail(err.stack ?? String(err))
 } finally {

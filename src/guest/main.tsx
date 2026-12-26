@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-devanagari/400.css'
 import '@fontsource/noto-sans-devanagari/600.css'
 import '../index.css'
 import './guest.css'
+import './guest-motion.css'
 import { GuestApp } from './GuestApp'
 
 createRoot(document.getElementById('root')!).render(

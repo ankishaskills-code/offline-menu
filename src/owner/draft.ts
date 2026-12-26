@@ -25,6 +25,8 @@ export interface Draft {
   menu: DraftMenu
   settings: GuestSettings
   spins: Record<string, Spin>
+  /** photo URL → small copy for menu cards */
+  thumbs: Record<string, string>
   /** What was last published (menu + settings), to show "changes not live yet" */
   publishedSig?: string
 }
@@ -34,6 +36,7 @@ export const DraftSchema = z.object({
   menu: MenuDataSchema,
   settings: GuestFileSchema.shape.settings,
   spins: z.record(z.string(), SpinSchema).default({}),
+  thumbs: z.record(z.string(), z.string()).default({}),
   publishedSig: z.string().optional(),
 })
 
@@ -44,7 +47,7 @@ export const hasUnpublished = (d: Draft) => d.publishedSig !== draftSig(d)
 export const DEFAULT_GUEST_SETTINGS: GuestSettings = { languages: ['en', 'hi'], defaultLanguage: 'en', showPrepTime: true, showAllergens: true, spinCards: true }
 
 export function emptyDraft(name: string): Draft {
-  return { menu: MenuDataSchema.parse({ restaurant: { name }, categories: [], items: [] }), settings: { ...DEFAULT_GUEST_SETTINGS }, spins: {} }
+  return { menu: MenuDataSchema.parse({ restaurant: { name }, categories: [], items: [] }), settings: { ...DEFAULT_GUEST_SETTINGS }, spins: {}, thumbs: {} }
 }
 
 /** Reads a saved draft; anything unreadable gives an empty menu with the restaurant's name. */
@@ -96,7 +99,9 @@ export function toPublishedFile(d: Draft, publishedAt = new Date().toISOString()
     const s = d.spins[i.id]
     if (s && s.key === spinKey(i)) spins[i.id] = s.url
   }
-  return makeGuestFile(d.menu as MenuData, { publishedAt, spins, allergens: ALLERGENS, settings: d.settings })
+  const thumbs: Record<string, string> = {}
+  for (const i of d.menu.items) for (const p of i.images) if (d.thumbs[p]) thumbs[p] = d.thumbs[p]
+  return makeGuestFile(d.menu as MenuData, { publishedAt, spins, thumbs, allergens: ALLERGENS, settings: d.settings })
 }
 
 /* ---------------- Menu from Excel / CSV ---------------- */

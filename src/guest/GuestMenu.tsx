@@ -7,7 +7,9 @@ import { formatPrice } from '../lib/util'
 import { useApp } from '../store/appStore'
 import { useCustomer } from '../store/customerStore'
 import { DietMark, SpiceLevel } from '../customer/DietMark'
+import { SteamOverlay } from '../customer/SteamOverlay'
 import { GuestSpin } from './GuestSpin'
+import { MovingPhoto } from './MovingPhoto'
 import { g, PLATFORM_NAME } from './strings'
 
 /** Portrait phone menu: restaurant header, sticky search + categories, dishes in two columns. */
@@ -99,7 +101,7 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
               {g(lang, 'table')} {table}
             </span>
           )}
-          <span className="truncate">✨ {g(lang, 'turnHint')}</span>
+          {menu.items.some((i) => i.modelAssetId) && <span className="truncate">✨ {g(lang, 'turnHint')}</span>}
         </div>
       </header>
 
@@ -192,7 +194,11 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
   const { menu, settings, lang } = useApp()
   if (!menu || !settings) return null
   const r = menu.restaurant
-  const img = assetUrl(menu.assets[item.thumbnailAssetId ?? ''])
+  // Cards use the photo's small copy when there is one (much less mobile data)
+  const photo = menu.assets[item.thumbnailAssetId ?? '']
+  const img = assetUrl(menu.assets[photo?.thumbAssetId ?? ''] ?? photo)
+  const moving = settings['menu.spinCards']
+  const steam = item.modelConfig.steam ?? 0
   return (
     <button
       onClick={onOpen}
@@ -200,8 +206,9 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
       data-testid="item-card"
     >
       <div className="relative aspect-[4/3] bg-ink-700">
-        {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+        {img && (spin || !moving ? <img src={img} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <MovingPhoto src={img} motion={item.photoMotion} />)}
         {spin && <GuestSpin url={spin} turn={settings['viewer.autoRotate']} />}
+        {steam > 0 && !spin && moving && <SteamOverlay level={Math.min(steam, 2)} />}
         {item.isBestseller && (
           <span className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: r.accentColor }}>
             ★ {t(lang, 'bestseller')}

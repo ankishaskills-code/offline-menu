@@ -86,19 +86,62 @@ async function upload(path: string, body: Blob, contentType: string, cacheSecond
   return publicFileUrl(path)
 }
 
-/** A photo, made smaller (max 1200 px, WebP) before it is uploaded. Returns its public URL. */
-export async function uploadPhoto(restaurantId: string, file: File, kind: 'photo' | 'logo' = 'photo'): Promise<string> {
+/** Card-sized copy of a photo: cards are about half a phone wide, so 480 px is sharp enough. */
+const THUMB_PX = 480
+
+async function photoBlobs(bytes: Blob, format: string, sizes: number[]): Promise<Blob[]> {
+  const bitmap = await decode(new Blob([bytes], { type: `image/${format}` }))
+  try {
+    const out: Blob[] = []
+    for (const px of sizes) out.push((await resize(bitmap, px, format !== 'jpeg')).blob)
+    return out
+  } finally {
+    if ('close' in bitmap) bitmap.close()
+  }
+}
+
+const extOf = (b: Blob) => (b.type === 'image/webp' ? 'webp' : b.type === 'image/png' ? 'png' : 'jpg')
+
+async function readPhoto(file: Blob, name: string): Promise<{ bytes: Blob; format: string }> {
   if (file.size > MAX_PHOTO_BYTES) throw new MediaError(`Photo is too large (${(file.size / 1048576).toFixed(0)} MB). The limit is 25 MB.`)
   const buf = await file.arrayBuffer()
   const format = sniffPhoto(new Uint8Array(buf, 0, Math.min(16, buf.byteLength)))
-  if (!format) throw new MediaError(`"${file.name}" is not a JPEG, PNG or WebP photo.`)
-  const bitmap = await decode(new Blob([buf], { type: `image/${format}` }))
+  if (!format) throw new MediaError(`"${name}" is not a JPEG, PNG or WebP photo.`)
+  return { bytes: new Blob([buf]), format }
+}
+
+export interface UploadedPhoto {
+  url: string
+  /** Small copy for menu cards */
+  thumb: string
+}
+
+/** A dish photo: made smaller (max 1200 px, WebP) before upload, plus a small copy for menu cards. */
+export async function uploadPhoto(restaurantId: string, file: File): Promise<UploadedPhoto> {
+  const { bytes, format } = await readPhoto(file, file.name)
+  const [big, small] = await photoBlobs(bytes, format, [1200, THUMB_PX])
+  const id = randomName()
+  const url = await upload(`r/${restaurantId}/img/${id}.${extOf(big)}`, big, big.type, 31536000)
+  const thumb = await upload(`r/${restaurantId}/img/${id}-s.${extOf(small)}`, small, small.type, 31536000)
+  return { url, thumb }
+}
+
+export async function uploadLogo(restaurantId: string, file: File): Promise<string> {
+  const { bytes, format } = await readPhoto(file, file.name)
+  const [logo] = await photoBlobs(bytes, format, [512])
+  return upload(`r/${restaurantId}/logo/${randomName()}.${extOf(logo)}`, logo, logo.type, 31536000)
+}
+
+/** Small copy of a photo that is already online (photos added before small copies existed). */
+async function makeThumb(restaurantId: string, url: string): Promise<string | null> {
   try {
-    const { blob } = await resize(bitmap, kind === 'logo' ? 512 : 1200, format !== 'jpeg')
-    const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg'
-    return await upload(`r/${restaurantId}/${kind === 'logo' ? 'logo' : 'img'}/${randomName()}.${ext}`, blob, blob.type, 31536000)
-  } finally {
-    if ('close' in bitmap) bitmap.close()
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const { bytes, format } = await readPhoto(await res.blob(), url)
+    const [small] = await photoBlobs(bytes, format, [THUMB_PX])
+    return await upload(`r/${restaurantId}/img/${randomName()}-s.${extOf(small)}`, small, small.type, 31536000)
+  } catch {
+    return null // the card then shows the full photo
   }
 }
 
@@ -155,9 +198,20 @@ export async function publish(r: RestaurantRow, draft: Draft, onStep: (s: Publis
     }
     onStep({ stage: 'spins', done: todo.length, total: todo.length, name: '' })
   }
+  // Small copies for card photos that don't have one yet (SVG drawings need none)
+  for (const item of next.menu.items) {
+    const cover = item.images[0]
+    if (!item.isActive || !cover || next.thumbs[cover] || /\.svg(\?|$)/i.test(cover)) continue
+    onStep({ stage: 'upload' })
+    const t = await makeThumb(r.id, cover)
+    if (t) next.thumbs[cover] = t
+  }
+
   // Forget pictures of deleted dishes
   const ids = new Set(next.menu.items.map((i) => i.id))
   for (const id of Object.keys(next.spins)) if (!ids.has(id)) delete next.spins[id]
+  const photos = new Set(next.menu.items.flatMap((i) => i.images))
+  for (const p of Object.keys(next.thumbs)) if (!photos.has(p)) delete next.thumbs[p]
 
   onStep({ stage: 'upload' })
   const now = new Date().toISOString()

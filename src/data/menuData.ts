@@ -56,6 +56,9 @@ export const MenuDataSchema = z.object({
         isAvailable: z.boolean().default(true),
         isActive: z.boolean().default(true),
         images: z.array(PathSchema).max(10).default([]),
+        // How a dish without a 3D model moves on the QR menu: slow zoom, a turning round plate
+        // (for photos taken from above), or still
+        photoMotion: z.enum(['zoom', 'turn', 'none']).default('zoom'),
         model: PathSchema.optional(),
         modelConfig: z
           .object({

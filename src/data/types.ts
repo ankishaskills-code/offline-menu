@@ -79,6 +79,8 @@ export interface MenuItem {
   thumbnailAssetId: string | null
   modelAssetId: string | null
   modelConfig: ModelConfig
+  /** QR menu: movement of the photo when there is no 3D model */
+  photoMotion?: 'zoom' | 'turn' | 'none'
   i18n: I18n
   imageAssetIds: string[]
   ingredients: Ingredient[]

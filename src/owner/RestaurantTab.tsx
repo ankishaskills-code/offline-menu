@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button, Field, Segmented, TextInput, Toggle } from '../admin/ui'
-import { uploadPhoto } from './api'
+import { uploadLogo as sendLogo } from './api'
 import type { Draft } from './draft'
 import { useOwner } from './store'
 
@@ -23,7 +23,7 @@ export function RestaurantTab() {
     setBusy(true)
     setErr('')
     try {
-      const url = await uploadPhoto(restaurant.id, file, 'logo')
+      const url = await sendLogo(restaurant.id, file)
       setR({ logo: url })
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -97,7 +97,7 @@ export function RestaurantTab() {
             ]}
           />
         </Field>
-        <Toggle label="Turning 3D dishes on menu cards" checked={s.spinCards} onChange={(v) => setS({ spinCards: v })} />
+        <Toggle label="Moving dishes on menu cards" hint="3D dishes turn; photos zoom or turn gently" checked={s.spinCards} onChange={(v) => setS({ spinCards: v })} />
         <Toggle label="Show “ready in” time" checked={s.showPrepTime} onChange={(v) => setS({ showPrepTime: v })} />
         <Toggle label="Show allergens" checked={s.showAllergens} onChange={(v) => setS({ showAllergens: v })} />
       </Box>

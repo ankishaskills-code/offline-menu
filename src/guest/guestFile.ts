@@ -23,6 +23,8 @@ export const GuestFileSchema = z.object({
   menu: MenuDataSchema,
   /** item id → sprite sheet (24 pictures of the dish turning) */
   spins: z.record(z.string(), z.string()).default({}),
+  /** photo → its small copy for menu cards (so the menu opens fast on mobile data) */
+  thumbs: z.record(z.string(), z.string()).default({}),
   allergens: z.array(AllergenSchema).default([]),
   settings: z
     .object({
@@ -58,7 +60,12 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
   const asset = (path: string | undefined, kind: Asset['kind']): string | null => {
     if (!path) return null
     const url = abs(path)
-    assets[url] ??= { id: url, kind, storage: 'bundled', relPath: url, mime: mimeOf(path), sizeBytes: 0, thumbAssetId: null }
+    if (!assets[url]) {
+      const small = file.thumbs[path]
+      const thumbUrl = small ? abs(small) : null
+      if (thumbUrl) assets[thumbUrl] = { id: thumbUrl, kind: 'thumb', storage: 'bundled', relPath: thumbUrl, mime: mimeOf(small), sizeBytes: 0, thumbAssetId: null }
+      assets[url] = { id: url, kind, storage: 'bundled', relPath: url, mime: mimeOf(path), sizeBytes: 0, thumbAssetId: thumbUrl }
+    }
     return url
   }
 
@@ -86,6 +93,7 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
         thumbnailAssetId: imageAssetIds[0] ?? null,
         modelAssetId: asset(i.model, 'model'),
         modelConfig: i.modelConfig as MenuItem['modelConfig'],
+        photoMotion: i.photoMotion,
         i18n: i.i18n,
         imageAssetIds,
         ingredients: i.ingredients.map((g) => (typeof g === 'string' ? { name: g, i18n: {} } : g)),

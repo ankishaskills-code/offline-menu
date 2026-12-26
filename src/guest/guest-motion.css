@@ -1,0 +1,26 @@
+/* Dishes without a 3D model: the photo moves gently (MovingPhoto.tsx) */
+@keyframes photo-zoom {
+  from {
+    transform: scale(1.02) translate(0, 0);
+  }
+  to {
+    transform: scale(1.14) translate(-2%, -1.5%);
+  }
+}
+@keyframes plate-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.photo-zoom {
+  animation: photo-zoom 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.plate-turn {
+  animation: plate-turn 40s linear infinite;
+  will-change: transform;
+}
+.motion-paused .photo-zoom,
+.motion-paused .plate-turn {
+  animation-play-state: paused;
+}

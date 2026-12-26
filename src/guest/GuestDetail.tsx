@@ -9,6 +9,7 @@ import { SteamOverlay } from '../customer/SteamOverlay'
 import { hasWebGL } from '../viewer/device'
 import { ArButton } from './ArButton'
 import { GuestSpin } from './GuestSpin'
+import { MovingPhoto } from './MovingPhoto'
 
 /** A dish full screen on the phone: turning dish on top, then everything about it. */
 export function GuestDetail({ spins }: { spins: Record<string, string> }) {
@@ -46,7 +47,7 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
       <div key={item.id} className="mx-auto min-h-full max-w-xl animate-pop-in pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Turning dish (or photo) */}
         <div className="relative aspect-[4/3] w-full bg-ink-800" onPointerDown={onDown} onPointerUp={onUp}>
-          {photo && <img src={photo} alt="" className="h-full w-full object-cover" />}
+          {photo && (spin || !settings['menu.spinCards'] ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <MovingPhoto src={photo} motion={item.photoMotion} eager />)}
           {spin && settings['menu.spinCards'] && <GuestSpin url={spin} eager />}
           {steam > 0 && <SteamOverlay level={steam} />}
           {item.isBestseller && (
