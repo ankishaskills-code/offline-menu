@@ -36,7 +36,8 @@ export function OwnerApp() {
 /** The platform owner gets Super Admin first; everyone else goes to their restaurants. */
 function SignedIn({ email }: { email: string }) {
   const [admin, setAdmin] = useState<boolean | null>(null)
-  const [superMode, setSuperMode] = useState(true)
+  // ?view=restaurant opens the restaurant dashboard first, even for a platform admin
+  const [superMode, setSuperMode] = useState(() => new URLSearchParams(location.search).get('view') !== 'restaurant')
   useEffect(() => {
     void isPlatformAdmin().then(setAdmin)
   }, [])
