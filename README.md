@@ -84,6 +84,8 @@ read published files. The project URL and publishable key in `src/lib/cloud.ts` 
 The platform owner signs in at the same `<site>/admin/` and gets the Super Admin screen first
 (code: `src/super/`). Who is a platform admin is set in the database, by hand:
 `insert into public.platform_admins values ('<user id>');`
+(or, before the account exists, `insert into public.platform_admin_invites values ('<email>');`:
+the account becomes admin when that email signs up and is confirmed)
 
 - **Restaurants:** every restaurant with owner email, status (Free trial / Paid / Renew soon /
   Expired / Paused), paid-until date, dishes, last publish and total paid; search and filters;
