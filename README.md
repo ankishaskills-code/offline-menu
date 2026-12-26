@@ -128,6 +128,12 @@ Until launch the site runs on GitHub Pages and the free Supabase project. At lau
 5. **Photos and menus on Cloudflare R2** (custom domain such as `files.<domain>`), so phone
    traffic does not count against Supabase.
 6. **Supabase Auth:** turn on leaked password protection.
+7. **Keep Supabase awake:** a scheduled GitHub Action that calls the project once a day, so the
+   free project is never paused after a week without use.
+8. **Down alerts:** a free uptime monitor (e.g. UptimeRobot) on the guest menu, the dashboard and
+   Supabase every 5 minutes, alerting the owner by email / phone.
+9. **Owner guide line:** keep a printed menu at the counter (Excel upload tab → "Download my
+   menu") in case the internet is down.
 
 ## How offline works
 
