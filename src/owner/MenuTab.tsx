@@ -226,7 +226,19 @@ function ItemRow({ item, onOpen, onPrice, onAvailable, onUp, onDown }: {
             </span>
           </span>
           <span className="block truncate text-xs text-muted">
-            {!item.isActive ? 'Hidden' : !item.isAvailable ? <span className="text-chili">Sold out</span> : item.isBestseller ? 'Bestseller' : item.description || 'Tap to edit'}
+            {!item.isActive ? (
+              'Hidden'
+            ) : !item.isAvailable ? (
+              <span className="text-chili">Sold out</span>
+            ) : item.variants.length ? (
+              <span data-testid="item-variants">
+                {item.variants.length} options · {item.variants.map((v) => v.name).join(', ')}
+              </span>
+            ) : item.isBestseller ? (
+              'Bestseller'
+            ) : (
+              item.description || 'Tap to edit'
+            )}
           </span>
         </span>
       </button>
@@ -238,28 +250,35 @@ function ItemRow({ item, onOpen, onPrice, onAvailable, onUp, onDown }: {
           ▾
         </IconBtn>
       </div>
-      <label className="relative w-24 shrink-0">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">₹</span>
-        <input
-          inputMode="decimal"
-          aria-label={`Price of ${item.name}`}
-          value={value}
-          onFocus={(e) => {
-            setPrice(minorToPrice(item.priceMinor))
-            setFocused(true)
-            e.target.select()
-          }}
-          onChange={(e) => setPrice(e.target.value)}
-          onBlur={() => {
-            setFocused(false)
-            const p = priceToMinor(price)
-            if (p !== null && p !== item.priceMinor) onPrice(p)
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          className={`w-full rounded-xl border bg-ink-900 py-2 pl-7 pr-2 text-right outline-none ${bad ? 'border-chili' : 'border-ink-600 focus:border-gold'}`}
-          data-testid="item-price"
-        />
-      </label>
+      {item.variants.length ? (
+        // Each variety has its own price: change them in the dish form
+        <button onClick={onOpen} className="w-24 shrink-0 rounded-xl border border-ink-600 py-2 pr-2 text-right text-sm text-muted" data-testid="item-price-from">
+          from ₹{minorToPrice(item.priceMinor)}
+        </button>
+      ) : (
+        <label className="relative w-24 shrink-0">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">₹</span>
+          <input
+            inputMode="decimal"
+            aria-label={`Price of ${item.name}`}
+            value={value}
+            onFocus={(e) => {
+              setPrice(minorToPrice(item.priceMinor))
+              setFocused(true)
+              e.target.select()
+            }}
+            onChange={(e) => setPrice(e.target.value)}
+            onBlur={() => {
+              setFocused(false)
+              const p = priceToMinor(price)
+              if (p !== null && p !== item.priceMinor) onPrice(p)
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            className={`w-full rounded-xl border bg-ink-900 py-2 pl-7 pr-2 text-right outline-none ${bad ? 'border-chili' : 'border-ink-600 focus:border-gold'}`}
+            data-testid="item-price"
+          />
+        </label>
+      )}
       <button
         onClick={() => onAvailable(!item.isAvailable)}
         className="flex shrink-0 flex-col items-center gap-0.5"

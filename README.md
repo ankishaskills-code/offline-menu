@@ -61,13 +61,19 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
 - **Menu:** categories and dishes; price and "in stock" change right in the list; dish form with
   photos (resized to WebP in the browser), 3D model (.glb, opened first to catch broken files),
   size, steam, spice, Hindi name/description, ingredients, allergens, bestseller, hide.
+- **Varieties / sizes:** one dish with options, each with its own price, Hindi name, veg / non-veg
+  mark and "sold out" (Chowmein: Veg ₹120, Paneer ₹150, Chicken ₹170, or Half / Full). Guests see
+  "from ₹120 · 4 options" on the card and the list on the dish page; the Veg filter shows only the
+  veg options. The dish's own price and type follow the options (lowest price; veg only if all are).
 - **Photo dishes move too:** dishes without a 3D model get a gentle "slow zoom" or "plate turns"
   movement on the menu (CSS transform only, paused off screen). 3D is an optional add-on per dish.
 - **Fast on mobile data:** every photo is uploaded with a 480 px card copy (~30–50 KB); the menu
   cards use it and the full photo loads only on the dish page. Publish makes missing copies.
 - **Excel upload:** `.xlsx` or CSV, one dish per row (template in the app). A dish already in the
   menu is updated, so rates can be changed by downloading the menu, editing it in Excel and
-  uploading it again. Nothing is deleted; bad rows are listed.
+  uploading it again. Nothing is deleted; bad rows are listed. Rows with the same dish name and a
+  **Variety** column (Veg, Paneer, Half, Full…) become one dish with options.
+- **Language:** the QR menu always opens in English; Hindi only when the guest taps हि.
 - **Publish:** the owner's browser photographs new or changed 3D dishes (24 angles), uploads them,
   then writes `published/<slug>/menu.json`. Guests see changes on their next page load.
 - **QR codes:** one for the menu and one per table; print table cards (or save a PDF) or download PNGs.

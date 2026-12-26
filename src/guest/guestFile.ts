@@ -94,6 +94,7 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
         modelAssetId: asset(i.model, 'model'),
         modelConfig: i.modelConfig as MenuItem['modelConfig'],
         photoMotion: i.photoMotion,
+        variants: i.variants,
         i18n: i.i18n,
         imageAssetIds,
         ingredients: i.ingredients.map((g) => (typeof g === 'string' ? { name: g, i18n: {} } : g)),

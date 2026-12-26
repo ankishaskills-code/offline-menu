@@ -1,4 +1,5 @@
 import type { Category, Lang, MenuItem } from '../data/types'
+import { dietMatches, variantsOf } from './variants'
 
 export type DietFilter = 'all' | 'veg' | 'non_veg'
 
@@ -22,6 +23,7 @@ function haystack(item: MenuItem, category: Category | undefined): string {
   for (const tr of Object.values(item.i18n)) parts.push(tr?.name ?? '', tr?.shortDesc ?? '')
   for (const ing of item.ingredients) for (const tr of Object.values(ing.i18n)) parts.push(tr?.name ?? '')
   for (const tr of Object.values(category?.i18n ?? {})) parts.push(tr?.name ?? '')
+  for (const v of variantsOf(item)) parts.push(v.name, ...Object.values(v.i18n).map((t) => t?.name ?? ''))
   return norm(parts.join(' '))
 }
 
@@ -29,8 +31,9 @@ export function filterItems(items: MenuItem[], categories: Category[], f: MenuFi
   const cats = new Map(categories.map((c) => [c.id, c]))
   const words = norm(f.query).split(/\s+/).filter(Boolean)
   return items.filter((i) => {
-    if (f.diet === 'veg' && i.diet !== 'veg' && i.diet !== 'vegan') return false
-    if (f.diet === 'non_veg' && i.diet !== 'non_veg' && i.diet !== 'egg') return false
+    // A dish with options matches when one of its options does (Chowmein: Veg and Chicken)
+    const v = variantsOf(i)
+    if (f.diet !== 'all' && !(v.length ? v.some((x) => dietMatches(x.diet, f.diet)) : dietMatches(i.diet, f.diet))) return false
     if (f.bestsellerOnly && !i.isBestseller) return false
     if (f.mildOnly && i.spiceLevel > 1) return false
     if (words.length) {

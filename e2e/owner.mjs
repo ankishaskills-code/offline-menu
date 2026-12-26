@@ -1,6 +1,6 @@
 // Restaurant dashboard, end to end against the real cloud project (Supabase):
 // sign in → create a restaurant → category + dish with photo and 3D model → Excel/CSV upload →
-// quick price and "sold out" changes → logo → Publish (turning 3D picture made in the browser) →
+// quick price and "sold out" changes → dish with varieties → logo → Publish (turning 3D picture made in the browser) →
 // QR codes → the guest's phone shows the published menu. Everything it made is deleted at the end.
 // Needs a confirmed test owner account:
 //   E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 node e2e/owner.mjs
@@ -156,6 +156,28 @@ try {
   await tid('photo-motion').getByText('Plate turns').click()
   await tid('item-form-save').click()
 
+  // 5c. One dish, four varieties (each with its own price, Hindi name and veg / non-veg)
+  await tid('add-item').first().click()
+  await tid('item-form-name').fill('Chowmein')
+  await tid('variant-add').click() // the first click gives two empty options
+  await tid('variant-add').click()
+  await tid('variant-add').click()
+  if (await tid('item-form-price').count()) fail('dish price box should hide when the dish has varieties')
+  const opts = [['Veg', '120', 'वेज', 'veg'], ['Paneer', '150', 'पनीर', 'veg'], ['Egg', '140', 'अंडा', 'egg'], ['Chicken', '170', 'चिकन', 'non_veg']]
+  for (const [k, [n, p, hi, diet]] of opts.entries()) {
+    const row = tid('variant-row').nth(k)
+    await row.getByTestId('variant-name').fill(n)
+    await row.getByTestId('variant-price-input').fill(p)
+    await row.getByPlaceholder('हिंदी नाम (optional)').fill(hi)
+    await row.getByTestId(`variant-diet-${diet}`).click()
+  }
+  await tid('variant-row').nth(3).getByTestId('variant-available').click() // Chicken sold out
+  await tid('item-form-save').click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="item-row"]').length === 3)
+  const listed = await tid('item-variants').textContent()
+  if (!/4 options · Veg, Paneer, Egg, Chicken/.test(listed)) fail(`dish list shows "${listed}"`)
+  if ((await tid('item-price-from').textContent()).trim() !== 'from ₹120') fail('list should show the lowest variety price')
+
   // 6. Logo
   await tid('tab-restaurant').click()
   await tid('logo-input').setInputFiles(photoPath)
@@ -186,7 +208,7 @@ try {
   await tid('login-email').fill(EMAIL)
   await tid('login-password').fill(PASSWORD)
   await tid('login-submit').click()
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="item-row"]').length === 2, null, { timeout: 15000 })
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="item-row"]').length === 3, null, { timeout: 15000 })
 
   // 11. A guest scans the QR code
   const guest = await ctx.newPage()
@@ -204,8 +226,36 @@ try {
   if (!/-s\.(webp|jpg|png)$/.test(plateSrc)) fail(`card photo is not the small copy: ${plateSrc}`)
   await guest.screenshot({ path: join(outDir, 'guest.png') })
 
+  // 11b. Varieties on the guest's phone: "from ₹120 · 4 options", then the list on the dish page
+  const flat = (t) => t.replace(/\s+/g, ' ').trim()
+  const chowCard = guest.getByTestId('item-card').filter({ hasText: 'Chowmein' })
+  const cardText = flat(await chowCard.getByTestId('card-price').innerText())
+  if (!/from ₹120 · 4 options/.test(cardText)) fail(`variety card price: "${cardText}"`)
+  await chowCard.click()
+  await guest.getByTestId('variants').waitFor()
+  const rowsText = (await guest.getByTestId('variant').allInnerTexts()).map(flat)
+  if (rowsText.length !== 4 || rowsText[0] !== 'Veg ₹120' || rowsText[3] !== 'Chicken Not available today ₹170') fail(`variety rows: ${JSON.stringify(rowsText)}`)
+  await guest.screenshot({ path: join(outDir, 'guest-varieties.png') })
+  // In Hindi the options are in Hindi too
+  await guest.goBack()
+  await guest.getByTestId('lang-hi').click()
+  const hiCard = flat(await chowCard.getByTestId('card-price').innerText())
+  if (!/₹120 से शुरू · 4 विकल्प/.test(hiCard)) fail(`Hindi "from" price: "${hiCard}"`)
+  await chowCard.click()
+  const hiRows = (await guest.getByTestId('variant').allInnerTexts()).join(' ')
+  if (!hiRows.includes('पनीर') || !hiRows.includes('चिकन')) fail(`Hindi variety names: ${hiRows}`)
+  await guest.screenshot({ path: join(outDir, 'guest-varieties-hi.png') })
+  await guest.goBack()
+  await guest.getByTestId('lang-en').click()
+  // Veg filter: the dish stays, only its veg options show
+  await guest.getByTestId('filter-veg').click()
+  const vegCard = flat(await chowCard.getByTestId('card-price').innerText())
+  if (!/from ₹120 · 2 options/.test(vegCard)) fail(`Veg filter card: "${vegCard}"`)
+  await chowCard.click()
+  if ((await guest.getByTestId('variant').count()) !== 2) fail('Veg filter should show only Veg and Paneer')
+
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
+  if (!process.exitCode) console.log(`Dashboard test passed: sign-in, restaurant, dish with photo + 3D, Excel upload, rate + sold out, moving photo + small copy, dish with 4 varieties (list, guest card, Hindi, Veg filter), logo, publish ${publishMs} ms, QR codes, guest sees the live menu`)
 } catch (err) {
   fail(err.stack ?? String(err))
 } finally {

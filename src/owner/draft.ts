@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { syncFromVariants } from '../lib/variants'
 import { ALLERGENS } from '../data/allergenList'
 import { MenuDataSchema, type MenuData, type ParsedMenuData } from '../data/menuData'
 import { GuestFileSchema, makeGuestFile, type GuestFile } from '../guest/guestFile'
@@ -56,7 +57,7 @@ export function readDraft(data: unknown, name: string): Draft {
   return r.success ? r.data : emptyDraft(name)
 }
 
-export function newId(prefix: 'c' | 'i'): string {
+export function newId(prefix: 'c' | 'i' | 'v'): string {
   const b = crypto.getRandomValues(new Uint8Array(6))
   return `${prefix}_${[...b].map((x) => x.toString(36).padStart(2, '0')).join('').slice(0, 10)}`
 }
@@ -112,6 +113,8 @@ export type Cell = string | number | boolean | Date | null | undefined
 const COLUMNS: Record<string, string[]> = {
   category: ['category', 'section', 'group', 'menu category', 'श्रेणी'],
   name: ['name', 'dish', 'item', 'dish name', 'item name', 'नाम'],
+  variety: ['variety', 'variant', 'option', 'size', 'varieties', 'प्रकार'],
+  varietyHi: ['variety (hindi)', 'variety hindi', 'variant (hindi)', 'option (hindi)', 'size (hindi)'],
   price: ['price', 'rate', 'mrp', 'amount', 'price (₹)', 'price (rs)', 'दाम', 'कीमत'],
   diet: ['type', 'veg/non-veg', 'veg / non-veg', 'diet', 'food type', 'veg'],
   description: ['description', 'details', 'about', 'desc'],
@@ -124,7 +127,7 @@ const COLUMNS: Record<string, string[]> = {
   serves: ['serves', 'portion', 'serves (people)'],
 }
 
-export const TEMPLATE_HEADER = ['Category', 'Name', 'Price', 'Type', 'Description', 'Name (Hindi)', 'Description (Hindi)', 'Spice', 'Bestseller', 'Available']
+export const TEMPLATE_HEADER = ['Category', 'Name', 'Variety', 'Price', 'Type', 'Description', 'Name (Hindi)', 'Variety (Hindi)', 'Description (Hindi)', 'Spice', 'Bestseller', 'Available']
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 const text = (c: Cell) => (c instanceof Date ? c.toISOString().slice(0, 10) : c == null ? '' : String(c)).trim()
@@ -163,6 +166,8 @@ export interface SheetImport {
  * Adds a sheet of dishes to a menu. A row whose dish name is already in the menu updates that
  * dish (price, description, …), so the owner can change rates by uploading the sheet again.
  * Nothing is deleted. Problems are listed by row number; good rows still go in.
+ * Rows with the same dish name and a "Variety" (Veg / Paneer / Half / Full …) become one dish
+ * with options, each with its own price.
  */
 export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
   const out = structuredClone(menu)
@@ -186,6 +191,8 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
   let newCategories = 0
   const catByName = new Map(out.categories.map((c) => [norm(c.name), c]))
   const itemByName = new Map(out.items.map((i) => [norm(i.name), i]))
+  const counted = new Set<string>()
+  const withOptions = new Set<DraftItem>()
 
   rows.slice(headerAt + 1).forEach((r, k) => {
     const rowNo = headerAt + k + 2
@@ -211,10 +218,30 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
       catId = cat.id
     }
 
+    const variety = text(get(r, 'variety')).slice(0, 60)
+    if (!variety && existing?.variants.length) return void problems.push(`Row ${rowNo} (${name}): this dish has varieties; fill the "Variety" column to change one.`)
+
     const item = existing ?? newItem(catId, name)
     item.categoryId = catId
-    item.priceMinor = price
-    if (has(r, 'diet') || !existing) item.diet = diet
+    if (variety) {
+      withOptions.add(item)
+      let v = item.variants.find((x) => norm(x.name) === norm(variety))
+      if (!v) {
+        if (item.variants.length >= 20) return void problems.push(`Row ${rowNo} (${name}): at most 20 varieties per dish.`)
+        v = { id: newId('v'), name: variety, priceMinor: price, diet, isAvailable: true, i18n: {} }
+        item.variants.push(v)
+      }
+      v.priceMinor = price
+      if (has(r, 'diet')) v.diet = diet
+      if (has(r, 'varietyHi')) v.i18n = { ...v.i18n, hi: { ...(v.i18n.hi ?? {}), name: text(get(r, 'varietyHi')).slice(0, 60) } }
+      if (has(r, 'available')) {
+        const on = yes(get(r, 'available'), true)
+        v.isAvailable = header[col.available] === 'sold out' ? !on : on
+      }
+    } else {
+      item.priceMinor = price
+      if (has(r, 'diet') || !existing) item.diet = diet
+    }
     if (has(r, 'description')) item.description = text(get(r, 'description')).slice(0, 1000)
     if (has(r, 'nameHi') || has(r, 'descriptionHi')) {
       const hi = { ...(item.i18n.hi ?? {}) }
@@ -227,7 +254,7 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
       item.spiceLevel = Number.isFinite(s) ? Math.max(0, Math.min(3, Math.round(s))) : item.spiceLevel
     }
     if (has(r, 'bestseller')) item.isBestseller = yes(get(r, 'bestseller'), false)
-    if (has(r, 'available')) {
+    if (has(r, 'available') && !variety) {
       const soldOutColumn = header[col.available] === 'sold out'
       const v = yes(get(r, 'available'), true)
       item.isAvailable = soldOutColumn ? !v : v
@@ -240,13 +267,19 @@ export function importRows(menu: DraftMenu, rows: Cell[][]): SheetImport {
       const n = parseInt(text(get(r, 'serves')), 10)
       item.serves = Number.isFinite(n) && n >= 1 && n <= 50 ? n : item.serves
     }
-    if (existing) updated++
-    else {
+    if (!existing) {
       out.items.push(item)
       itemByName.set(norm(name), item)
-      added++
+    }
+    // A dish over several rows (one per variety) counts once
+    if (!counted.has(item.id)) {
+      counted.add(item.id)
+      if (existing) updated++
+      else added++
     }
   })
+  // The dish's own price and type follow its varieties (lowest price; veg only if all are)
+  out.items = out.items.map((i) => (withOptions.has(i) ? syncFromVariants(i) : i))
   return { menu: out, added, updated, newCategories, problems }
 }
 
@@ -298,21 +331,39 @@ const DIET_LABEL: Record<DraftItem['diet'], string> = { veg: 'Veg', non_veg: 'No
 export function menuToCsv(menu: DraftMenu): string {
   const cat = new Map(menu.categories.map((c) => [c.id, c.name]))
   const lines = [TEMPLATE_HEADER.map(csvCell).join(',')]
+  const rupees = (m: number) => (m % 100 === 0 ? String(m / 100) : (m / 100).toFixed(2))
   for (const i of menu.items) {
-    const price = i.priceMinor % 100 === 0 ? String(i.priceMinor / 100) : (i.priceMinor / 100).toFixed(2)
-    lines.push(
-      [cat.get(i.categoryId) ?? '', i.name, price, DIET_LABEL[i.diet], i.description, i.i18n.hi?.name ?? '', i.i18n.hi?.description ?? '', i.spiceLevel, i.isBestseller ? 'Yes' : 'No', i.isAvailable ? 'Yes' : 'No']
-        .map(csvCell)
-        .join(','),
-    )
+    // One row per variety (same dish name), or one row for an ordinary dish
+    for (const v of i.variants.length ? i.variants : [null]) {
+      const row = [
+        cat.get(i.categoryId) ?? '',
+        i.name,
+        v?.name ?? '',
+        rupees(v?.priceMinor ?? i.priceMinor),
+        DIET_LABEL[v?.diet ?? i.diet],
+        i.description,
+        i.i18n.hi?.name ?? '',
+        v?.i18n.hi?.name ?? '',
+        i.i18n.hi?.description ?? '',
+        i.spiceLevel,
+        i.isBestseller ? 'Yes' : 'No',
+        (v ? v.isAvailable : i.isAvailable) ? 'Yes' : 'No',
+      ]
+      lines.push(row.map(csvCell).join(','))
+    }
   }
   return `\uFEFF${lines.join('\r\n')}\r\n`
 }
 
 export const TEMPLATE_CSV = `\uFEFF${[
   TEMPLATE_HEADER.join(','),
-  'Starters,Paneer Tikka,280,Veg,Cottage cheese grilled in the tandoor,पनीर टिक्का,,2,Yes,Yes',
-  'Starters,Chicken 65,320,Non-veg,Crispy spiced chicken,चिकन 65,,3,No,Yes',
-  'South Indian,Masala Dosa,160,Veg,"Crisp dosa, potato masala, chutney",मसाला डोसा,,1,Yes,Yes',
-  'Desserts,Gulab Jamun,90,Veg,Two warm gulab jamuns,गुलाब जामुन,,0,No,Yes',
+  'Starters,Paneer Tikka,,280,Veg,Cottage cheese grilled in the tandoor,पनीर टिक्का,,,2,Yes,Yes',
+  'Starters,Chicken 65,,320,Non-veg,Crispy spiced chicken,चिकन 65,,,3,No,Yes',
+  'Chinese,Chowmein,Veg,120,Veg,Hakka noodles tossed in the wok,चाउमीन,वेज,,1,Yes,Yes',
+  'Chinese,Chowmein,Paneer,150,Veg,,,पनीर,,,,',
+  'Chinese,Chowmein,Egg,140,Egg,,,अंडा,,,,',
+  'Chinese,Chowmein,Chicken,170,Non-veg,,,चिकन,,,,',
+  'South Indian,Masala Dosa,,160,Veg,"Crisp dosa, potato masala, chutney",मसाला डोसा,,,1,Yes,Yes',
+  'Desserts,Gulab Jamun,Half,50,Veg,Warm gulab jamuns,गुलाब जामुन,हाफ,,0,No,Yes',
+  'Desserts,Gulab Jamun,Full,90,Veg,,,फुल,,,,',
 ].join('\r\n')}\r\n`

@@ -7,6 +7,8 @@ import { Sheet } from './MenuTab'
 import { MovingPhoto } from '../guest/MovingPhoto'
 import '../guest/guest-motion.css'
 import { useOwner } from './store'
+import { VariantsEditor, fromRows, toRows } from './VariantsEditor'
+import { syncFromVariants } from '../lib/variants'
 
 type I18nKey = 'name' | 'description'
 
@@ -20,6 +22,7 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
   const [err, setErr] = useState('')
   const [warn, setWarn] = useState<string[]>([])
   const [show3d, setShow3d] = useState(!!item.model)
+  const [rows, setRows] = useState(() => toRows(item.variants))
   const photoInput = useRef<HTMLInputElement>(null)
   const modelInput = useRef<HTMLInputElement>(null)
   if (!draft || !restaurant) return null
@@ -65,13 +68,16 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
 
   const save = () => {
     if (!it.name.trim() || it.name === 'New dish') return setErr('Give the dish a name.')
-    if (priceMinor === null) return setErr('Enter the price in rupees, e.g. 249 or 249.50.')
+    const opts = fromRows(rows)
+    if (opts.error) return setErr(opts.error)
+    if (!opts.variants.length && priceMinor === null) return setErr('Enter the price in rupees, e.g. 249 or 249.50.')
     const ing = ingredients
       .split(',')
       .map((s) => s.trim().slice(0, 60))
       .filter(Boolean)
       .slice(0, 40)
-    onSave({ ...it, name: it.name.trim(), priceMinor, ingredients: ing })
+    // With varieties, the dish's own price and type follow them (lowest price, veg only if all are)
+    onSave(syncFromVariants({ ...it, name: it.name.trim(), priceMinor: priceMinor ?? 0, ingredients: ing, variants: opts.variants }))
   }
 
   return (
@@ -83,9 +89,15 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
         <Field label="Name in Hindi" hint="Optional">
           <TextInput lang="hi" maxLength={80} value={it.i18n.hi?.name ?? ''} onChange={(e) => setHi('name', e.target.value)} placeholder="पनीर टिक्का" />
         </Field>
-        <Field label="Price (₹) *">
-          <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="249" data-testid="item-form-price" />
-        </Field>
+        {rows.length ? (
+          <Field label="Price (₹)">
+            <p className="py-2.5 text-sm text-muted">Set for each variety below</p>
+          </Field>
+        ) : (
+          <Field label="Price (₹) *">
+            <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="249" data-testid="item-form-price" />
+          </Field>
+        )}
         <Field label="Category">
           <Select value={it.categoryId} onChange={(v) => set({ categoryId: v })} options={draft.menu.categories.map((c) => ({ value: c.id, label: c.name }))} />
         </Field>
@@ -103,6 +115,8 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
           ]}
         />
       </Field>
+
+      <VariantsEditor rows={rows} onChange={setRows} defaultDiet={it.diet} />
 
       {/* Photos */}
       <div>

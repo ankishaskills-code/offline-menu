@@ -6,8 +6,8 @@ describe('owner draft', () => {
   it('imports the template: categories, prices, Hindi names', () => {
     const r = importRows(emptyDraft('X').menu, parseCsv(TEMPLATE_CSV))
     expect(r.problems).toEqual([])
-    expect(r.added).toBe(4)
-    expect(r.newCategories).toBe(3)
+    expect(r.added).toBe(5)
+    expect(r.newCategories).toBe(4)
     const dosa = r.menu.items.find((i) => i.name === 'Masala Dosa')!
     expect(dosa.priceMinor).toBe(16000)
     expect(dosa.description).toBe('Crisp dosa, potato masala, chutney')
@@ -25,6 +25,50 @@ describe('owner draft', () => {
     expect(again.menu.items[0].priceMinor).toBe(105050)
     expect(again.menu.items[0].diet).toBe('veg')
     expect(again.menu.items[0].images).toEqual(['https://x/p.webp'])
+  })
+
+  it('rows with the same dish name and a Variety become one dish with options', () => {
+    const r = importRows(emptyDraft('X').menu, parseCsv(TEMPLATE_CSV))
+    const chow = r.menu.items.filter((i) => i.name === 'Chowmein')
+    expect(chow).toHaveLength(1)
+    const c = chow[0]
+    expect(c.variants.map((v) => [v.name, v.priceMinor, v.diet, v.i18n.hi?.name])).toEqual([
+      ['Veg', 12000, 'veg', 'वेज'],
+      ['Paneer', 15000, 'veg', 'पनीर'],
+      ['Egg', 14000, 'egg', 'अंडा'],
+      ['Chicken', 17000, 'non_veg', 'चिकन'],
+    ])
+    // The dish itself: lowest price, non-veg because one option is
+    expect(c.priceMinor).toBe(12000)
+    expect(c.diet).toBe('non_veg')
+    expect(c.description).toBe('Hakka noodles tossed in the wok')
+
+    // Upload again: one variety's rate changes, one is sold out, a new one is added, a row without a variety is reported
+    const again = importRows(r.menu, [
+      ['Name', 'Variety', 'Price', 'Available'],
+      ['chowmein', 'paneer', '160', 'Yes'],
+      ['Chowmein', 'Chicken', '170', 'No'],
+      ['Chowmein', 'Schezwan', '135', ''],
+      ['Chowmein', '', '99', ''],
+    ])
+    expect(again.updated).toBe(1)
+    expect(again.added).toBe(0)
+    expect(again.problems).toEqual([expect.stringMatching(/Row 5.*Variety/)])
+    const v = again.menu.items.find((i) => i.name === 'Chowmein')!.variants
+    expect(v.map((x) => x.name)).toEqual(['Veg', 'Paneer', 'Egg', 'Chicken', 'Schezwan'])
+    expect(v[1].priceMinor).toBe(16000)
+    expect(v[3].isAvailable).toBe(false)
+    expect(v[4].i18n).toEqual({})
+  })
+
+  it('CSV export gives one row per variety and reads back the same', () => {
+    const first = importRows(emptyDraft('X').menu, parseCsv(TEMPLATE_CSV)).menu
+    const csv = menuToCsv(first)
+    expect(csv.split('\r\n').filter((l) => l.includes('Chowmein'))).toHaveLength(4)
+    const back = importRows(emptyDraft('X').menu, parseCsv(csv))
+    expect(back.problems).toEqual([])
+    const strip = (m: typeof first) => m.items.map((i) => [i.name, i.priceMinor, i.diet, i.variants.map((v) => [v.name, v.priceMinor, v.diet, v.isAvailable, v.i18n.hi?.name])])
+    expect(strip(back.menu)).toEqual(strip(first))
   })
 
   it('needs Name and Price columns', () => {

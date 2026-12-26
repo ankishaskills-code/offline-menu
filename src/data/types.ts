@@ -60,6 +60,15 @@ export interface ModelConfig {
   steam?: 0 | 1 | 2 | 3
 }
 
+export interface Variant {
+  id: string
+  name: string
+  priceMinor: number
+  diet: Diet
+  isAvailable: boolean
+  i18n: I18n
+}
+
 export interface MenuItem {
   id: string
   categoryId: string
@@ -81,6 +90,8 @@ export interface MenuItem {
   modelConfig: ModelConfig
   /** QR menu: movement of the photo when there is no 3D model */
   photoMotion?: 'zoom' | 'turn' | 'none'
+  /** QR menu: varieties or sizes, each with its own price (none for an ordinary dish) */
+  variants?: Variant[]
   i18n: I18n
   imageAssetIds: string[]
   ingredients: Ingredient[]

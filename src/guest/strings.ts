@@ -13,6 +13,9 @@ const S = {
     poweredBy: 'Digital 3D menu by',
     call: 'Call',
     turnHint: 'Tap a dish to see it in 3D',
+    from: 'from',
+    options: 'options',
+    choose: 'Choose',
   },
   hi: {
     table: 'टेबल',
@@ -25,6 +28,9 @@ const S = {
     poweredBy: 'डिजिटल 3D मेन्यू',
     call: 'कॉल करें',
     turnHint: 'किसी भी डिश को 3D में देखने के लिए टैप करें',
+    from: 'से शुरू',
+    options: 'विकल्प',
+    choose: 'चुनें',
   },
 } as const
 

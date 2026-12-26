@@ -10,6 +10,7 @@ import { DietMark, SpiceLevel } from '../customer/DietMark'
 import { SteamOverlay } from '../customer/SteamOverlay'
 import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
+import { dietsOf, dishAvailable, priceFrom, shownVariants } from '../lib/variants'
 import { g, PLATFORM_NAME } from './strings'
 
 /** Portrait phone menu: restaurant header, sticky search + categories, dishes in two columns. */
@@ -192,6 +193,7 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
 
 const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuItem; spin?: string; onOpen: () => void }) {
   const { menu, settings, lang } = useApp()
+  const diet = useCustomer((s) => s.filters.diet)
   if (!menu || !settings) return null
   const r = menu.restaurant
   // Cards use the photo's small copy when there is one (much less mobile data)
@@ -199,10 +201,11 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
   const img = assetUrl(menu.assets[photo?.thumbAssetId ?? ''] ?? photo)
   const moving = settings['menu.spinCards']
   const steam = item.modelConfig.steam ?? 0
+  const opts = shownVariants(item, diet)
   return (
     <button
       onClick={onOpen}
-      className={`relative overflow-hidden rounded-2xl bg-ink-800 text-left transition-transform active:scale-[0.97] ${item.isAvailable ? '' : 'opacity-50'}`}
+      className={`relative overflow-hidden rounded-2xl bg-ink-800 text-left transition-transform active:scale-[0.97] ${dishAvailable(item) ? '' : 'opacity-50'}`}
       data-testid="item-card"
     >
       <div className="relative aspect-[4/3] bg-ink-700">
@@ -218,19 +221,25 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
       </div>
       <div className="space-y-1 p-3">
         <div className="flex items-center gap-1.5">
-          <DietMark diet={item.diet} size={14} />
+          {dietsOf(item).map((d) => (
+            <DietMark key={d} diet={d} size={14} />
+          ))}
           <h3 className="truncate text-sm font-semibold">{tr(item, 'name', lang)}</h3>
         </div>
         <p className="line-clamp-2 min-h-[2rem] text-xs leading-4 text-muted">{tr(item, 'shortDesc', lang)}</p>
         <div className="flex items-center justify-between pt-0.5">
-          <span className="text-sm font-semibold" style={{ color: r.primaryColor }}>
-            {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
+          <span className="text-sm font-semibold" style={{ color: r.primaryColor }} data-testid="card-price">
+            {opts.length ? (
+              <PriceFrom lang={lang} price={formatPrice(priceFrom(item, diet), r.currencySymbol, r.currencyCode)} count={opts.length} />
+            ) : (
+              formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)
+            )}
           </span>
           <span className="text-xs">
             <SpiceLevel level={item.spiceLevel} />
           </span>
         </div>
-        {!item.isAvailable && <p className="text-xs font-medium text-chili">{t(lang, 'unavailable')}</p>}
+        {!dishAvailable(item) && <p className="text-xs font-medium text-chili">{t(lang, 'unavailable')}</p>}
       </div>
     </button>
   )
@@ -255,5 +264,17 @@ function SearchIcon() {
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" strokeLinecap="round" />
     </svg>
+  )
+}
+
+/** "from ₹120 · 4 options" (Hindi: "₹120 से शुरू · 4 विकल्प") */
+export function PriceFrom({ lang, price, count }: { lang: 'en' | 'hi'; price: string; count: number }) {
+  return (
+    <>
+      {lang === 'hi' ? `${price} ${g(lang, 'from')}` : `${g(lang, 'from')} ${price}`}{' '}
+      <span className="text-[11px] font-normal text-muted">
+        · {count} {lang === 'en' && count === 1 ? 'option' : g(lang, 'options')}
+      </span>
+    </>
   )
 }

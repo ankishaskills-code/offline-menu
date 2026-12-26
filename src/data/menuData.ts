@@ -59,6 +59,21 @@ export const MenuDataSchema = z.object({
         // How a dish without a 3D model moves on the QR menu: slow zoom, a turning round plate
         // (for photos taken from above), or still
         photoMotion: z.enum(['zoom', 'turn', 'none']).default('zoom'),
+        // Varieties or sizes of one dish (Veg / Paneer / Chicken, Half / Full), each with its own
+        // price; empty for an ordinary dish
+        variants: z
+          .array(
+            z.object({
+              id: IdSchema,
+              name: z.string().min(1).max(60),
+              priceMinor: z.number().int().min(0).max(100_000_000),
+              diet: z.enum(['veg', 'non_veg', 'egg', 'vegan']),
+              isAvailable: z.boolean().default(true),
+              i18n: I18nSchema,
+            }),
+          )
+          .max(20)
+          .default([]),
         model: PathSchema.optional(),
         modelConfig: z
           .object({

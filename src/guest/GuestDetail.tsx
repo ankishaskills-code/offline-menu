@@ -10,11 +10,15 @@ import { hasWebGL } from '../viewer/device'
 import { ArButton } from './ArButton'
 import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
+import { PriceFrom } from './GuestMenu'
+import { g } from './strings'
+import { dietsOf, dishAvailable, priceFrom, shownVariants } from '../lib/variants'
 
 /** A dish full screen on the phone: turning dish on top, then everything about it. */
 export function GuestDetail({ spins }: { spins: Record<string, string> }) {
   const { menu, settings, lang } = useApp()
   const { openItemId, browseList, closeItem, step, openViewer } = useCustomer()
+  const diet = useCustomer((x) => x.filters.diet)
   const scrollRef = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
@@ -32,6 +36,8 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
   const canStep = browseList.length > 1
   const position = browseList.indexOf(item.id) + 1
   const steam = item.modelConfig.steam ?? 0
+  // Under the Veg filter only the veg options show (Chowmein: Veg and Paneer)
+  const opts = shownVariants(item, diet)
 
   const onDown = (e: PointerEvent) => (swipe.current = { x: e.clientX, y: e.clientY })
   const onUp = (e: PointerEvent) => {
@@ -83,8 +89,10 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
         <div className="px-5 pt-5">
           <p className="mb-1 text-[11px] font-semibold caps text-muted">{category ? tr(category, 'name', lang) : ''}</p>
           <div className="flex items-start gap-2.5">
-            <span className="mt-1.5">
-              <DietMark diet={item.diet} size={18} />
+            <span className="mt-1.5 flex gap-1">
+              {dietsOf(item).map((d) => (
+                <DietMark key={d} diet={d} size={18} />
+              ))}
             </span>
             <h2 className="text-2xl font-semibold leading-tight tracking-tight" data-testid="detail-name">
               {tr(item, 'name', lang)}
@@ -92,12 +100,36 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-3">
             <p className="text-2xl font-semibold" style={{ color: r.primaryColor }} data-testid="detail-price">
-              {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
+              {opts.length ? (
+                <PriceFrom lang={lang} price={formatPrice(priceFrom(item, diet), r.currencySymbol, r.currencyCode)} count={opts.length} />
+              ) : (
+                formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)
+              )}
             </p>
-            <p className="text-sm text-muted">{t(lang, item.diet as StringKey)}</p>
+            {!opts.length && <p className="text-sm text-muted">{t(lang, item.diet as StringKey)}</p>}
           </div>
 
-          {!item.isAvailable && <p className="mt-3 rounded-xl bg-chili/15 px-4 py-2.5 text-sm font-medium text-chili">{t(lang, 'unavailable')}</p>}
+          {opts.length > 0 && (
+            <div className="mt-4 overflow-hidden rounded-2xl bg-ink-800" data-testid="variants">
+              <p className="px-4 pb-1 pt-3 text-[11px] font-semibold caps text-muted">{g(lang, 'choose')}</p>
+              <ul className="divide-y divide-ink-700">
+                {opts.map((v) => (
+                  <li key={v.id} className={`flex items-center gap-3 px-4 py-3 ${v.isAvailable ? '' : 'opacity-50'}`} data-testid="variant">
+                    <DietMark diet={v.diet} size={14} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{tr(v, 'name', lang)}</span>
+                      {!v.isAvailable && <span className="block text-xs text-chili">{t(lang, 'unavailable')}</span>}
+                    </span>
+                    <span className="font-semibold" style={{ color: r.primaryColor }} data-testid="variant-price">
+                      {formatPrice(v.priceMinor, r.currencySymbol, r.currencyCode)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!dishAvailable(item) && <p className="mt-3 rounded-xl bg-chili/15 px-4 py-2.5 text-sm font-medium text-chili">{t(lang, 'unavailable')}</p>}
 
           <div className="mt-4 flex flex-wrap gap-2">
             <Meta>
