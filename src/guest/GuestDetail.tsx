@@ -10,12 +10,10 @@ import { hasWebGL } from '../viewer/device'
 import { ArButton } from './ArButton'
 import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
-import { OrderAdd, useGuestOrdering } from './GuestOrder'
 
 /** A dish full screen on the phone: turning dish on top, then everything about it. */
 export function GuestDetail({ spins }: { spins: Record<string, string> }) {
   const { menu, settings, lang } = useApp()
-  const ordering = useGuestOrdering()
   const { openItemId, browseList, closeItem, step, openViewer } = useCustomer()
   const scrollRef = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -96,7 +94,7 @@ export function GuestDetail({ spins }: { spins: Record<string, string> }) {
             <p className="text-2xl font-semibold" style={{ color: r.primaryColor }} data-testid="detail-price">
               {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
             </p>
-            {ordering ? <OrderAdd item={item} large /> : <p className="text-sm text-muted">{t(lang, item.diet as StringKey)}</p>}
+            <p className="text-sm text-muted">{t(lang, item.diet as StringKey)}</p>
           </div>
 
           {!item.isAvailable && <p className="mt-3 rounded-xl bg-chili/15 px-4 py-2.5 text-sm font-medium text-chili">{t(lang, 'unavailable')}</p>}

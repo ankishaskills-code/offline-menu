@@ -1,6 +1,6 @@
 /** Tailwind v3: supports older Android System WebView (Chrome 90+), unlike v4. */
 export default {
-  content: ['./index.html', './guest/index.html', './guest/admin/index.html', './guest/kitchen/index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './guest/index.html', './guest/admin/index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       fontFamily: {

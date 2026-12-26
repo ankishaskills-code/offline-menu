@@ -19,7 +19,7 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | 8. All-3D update | 3D models for all 21 demo dishes, dishes turn 360° on the menu cards, no kiosk lock before an Admin PIN | ✅ Done (1.1.0) |
 | SaaS 1. QR menu | Guests scan a QR code and open the 3D menu in their phone's browser (no app): turning dishes, 3D viewer, AR "See it on your table", EN/HI | ✅ Done |
 | SaaS 2. Dashboard | Restaurant login, menu editing on phone/laptop, Excel upload, publish, QR printing (Supabase) | ✅ Done |
-| SaaS 3. Ordering | Orders from guests' phones, kitchen screen on any phone | ✅ Done |
+| SaaS 3. Ordering | Dropped: the QR menu replaces the printed menu only; guests order with the waiter as usual | — |
 | SaaS 4. Super Admin | Restaurants list, plans, payments (manual, Razorpay later) | Next |
 | 8.1 Fix | App no longer fails to start ("UNIQUE constraint failed: categories.id") when updating from 1.0.0; importing or restoring a menu over an existing one works on the tablet | ✅ Done (1.1.1) |
 
@@ -72,18 +72,7 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
   then writes `published/<slug>/menu.json`. Guests see changes on their next page load.
 - **QR codes:** one for the menu and one per table; print table cards (or save a PDF) or download PNGs.
 - **Every change is saved** to the cloud automatically; "changes not live yet" shows until Publish.
-- **Orders (switch in the Orders tab):** guests who scanned a *table* QR get "+ Add" on dishes, a
-  cart with notes, and "Send order to kitchen"; their phone then shows the order's status
-  (sent → accepted → ready → served), checked every 8 s. The menu-only QR never shows ordering.
-  Payment stays at the end, as usual.
-- **Kitchen screen:** `<site>/kitchen/?r=<slug>#k=<secret>` on any phone or tablet, no login.
-  Columns New / Preparing / Ready, Accept / Reject / Ready / Served buttons, a sound for new
-  orders, screen kept on. "New link" in the Orders tab makes the old link stop working. The same
-  board is in the dashboard's Orders tab.
-- **Orders are safe:** guests and the kitchen never touch the `orders` table; they call checked
-  database functions. Prices and names come from the price list Publish saves (`menus.published`),
-  never from the phone; sold-out or hidden dishes are refused; at most 6 orders per table and 80
-  per restaurant in 10 minutes; order numbers restart at 1 every day (India time).
+- **View only:** the QR menu has no ordering; guests look at the dishes and order with the waiter.
 
 **Cloud (Supabase project `menu3d`, Mumbai):** tables `restaurants` and `menus` and the public
 storage bucket `menu`; the setup is in [supabase/migrations](supabase/migrations). Row-level
@@ -91,7 +80,7 @@ security lets each owner read and change only their own restaurants, menus and f
 read published files. The project URL and publishable key in `src/lib/cloud.ts` are public by design.
 
 ```bash
-# Dashboard test against the real project (also places an order and accepts it in the kitchen) (a confirmed test owner account is needed)
+# Dashboard test against the real project (a confirmed test owner account is needed)
 E2E_OWNER_EMAIL=… E2E_OWNER_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:owner
 ```
 

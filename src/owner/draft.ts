@@ -44,7 +44,7 @@ export const DraftSchema = z.object({
 export const draftSig = (d: Draft) => JSON.stringify([d.menu, d.settings])
 export const hasUnpublished = (d: Draft) => d.publishedSig !== draftSig(d)
 
-export const DEFAULT_GUEST_SETTINGS: GuestSettings = { languages: ['en', 'hi'], defaultLanguage: 'en', showPrepTime: true, showAllergens: true, spinCards: true, ordering: false }
+export const DEFAULT_GUEST_SETTINGS: GuestSettings = { languages: ['en', 'hi'], defaultLanguage: 'en', showPrepTime: true, showAllergens: true, spinCards: true }
 
 export function emptyDraft(name: string): Draft {
   return { menu: MenuDataSchema.parse({ restaurant: { name }, categories: [], items: [] }), settings: { ...DEFAULT_GUEST_SETTINGS }, spins: {}, thumbs: {} }
@@ -102,17 +102,6 @@ export function toPublishedFile(d: Draft, publishedAt = new Date().toISOString()
   const thumbs: Record<string, string> = {}
   for (const i of d.menu.items) for (const p of i.images) if (d.thumbs[p]) thumbs[p] = d.thumbs[p]
   return makeGuestFile(d.menu as MenuData, { publishedAt, spins, thumbs, allergens: ALLERGENS, settings: d.settings })
-}
-
-/** Price list the server checks orders against: only dishes guests can see, prices in paise. */
-export function orderList(d: Draft): { ordering: boolean; items: Record<string, { n: string; p: number; a: boolean }> } {
-  const cats = new Set(d.menu.categories.filter((c) => c.isActive !== false).map((c) => c.id))
-  const items: Record<string, { n: string; p: number; a: boolean }> = {}
-  for (const i of d.menu.items) {
-    if (i.isActive === false || !cats.has(i.categoryId)) continue
-    items[i.id] = { n: i.name, p: i.priceMinor, a: i.isAvailable !== false }
-  }
-  return { ordering: !!d.settings.ordering, items }
 }
 
 /* ---------------- Menu from Excel / CSV ---------------- */

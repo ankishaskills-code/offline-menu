@@ -10,7 +10,6 @@ import { DietMark, SpiceLevel } from '../customer/DietMark'
 import { SteamOverlay } from '../customer/SteamOverlay'
 import { GuestSpin } from './GuestSpin'
 import { MovingPhoto } from './MovingPhoto'
-import { OrderAdd, useGuestOrdering } from './GuestOrder'
 import { g, PLATFORM_NAME } from './strings'
 
 /** Portrait phone menu: restaurant header, sticky search + categories, dishes in two columns. */
@@ -64,7 +63,7 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
   )
 
   return (
-    <div className="min-h-full pb-28" data-testid="guest-menu">
+    <div className="min-h-full pb-10" data-testid="guest-menu">
       {/* Restaurant header */}
       <header className="relative overflow-hidden px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
         {cover ? (
@@ -193,7 +192,6 @@ export function GuestMenu({ table, spins }: { table: string; spins: Record<strin
 
 const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuItem; spin?: string; onOpen: () => void }) {
   const { menu, settings, lang } = useApp()
-  const ordering = useGuestOrdering()
   if (!menu || !settings) return null
   const r = menu.restaurant
   // Cards use the photo's small copy when there is one (much less mobile data)
@@ -228,13 +226,9 @@ const GuestCard = memo(function GuestCard({ item, spin, onOpen }: { item: MenuIt
           <span className="text-sm font-semibold" style={{ color: r.primaryColor }}>
             {formatPrice(item.priceMinor, r.currencySymbol, r.currencyCode)}
           </span>
-          {ordering ? (
-            <OrderAdd item={item} />
-          ) : (
-            <span className="text-xs">
-              <SpiceLevel level={item.spiceLevel} />
-            </span>
-          )}
+          <span className="text-xs">
+            <SpiceLevel level={item.spiceLevel} />
+          </span>
         </div>
         {!item.isAvailable && <p className="text-xs font-medium text-chili">{t(lang, 'unavailable')}</p>}
       </div>

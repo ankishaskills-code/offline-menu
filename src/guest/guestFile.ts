@@ -33,10 +33,8 @@ export const GuestFileSchema = z.object({
       showPrepTime: z.boolean().default(true),
       showAllergens: z.boolean().default(true),
       spinCards: z.boolean().default(true),
-      /** Guests may order from their phone (needs a table QR) */
-      ordering: z.boolean().default(false),
     })
-    .default({ languages: ['en', 'hi'], defaultLanguage: 'en', showPrepTime: true, showAllergens: true, spinCards: true, ordering: false }),
+    .default({ languages: ['en', 'hi'], defaultLanguage: 'en', showPrepTime: true, showAllergens: true, spinCards: true }),
 })
 
 export type GuestFile = z.input<typeof GuestFileSchema>
@@ -135,7 +133,6 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
     'ui.showPrepTime': s.showPrepTime,
     'ui.showAllergens': s.showAllergens,
     'menu.spinCards': s.spinCards,
-    'ordering.enabled': s.ordering,
     'welcome.enabled': false,
     'kiosk.level': 'off',
   }
