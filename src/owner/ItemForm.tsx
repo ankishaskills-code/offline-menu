@@ -155,7 +155,11 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
       )}
 
       {/* 3D model: optional add-on */}
-      {!show3d ? (
+      {!restaurant?.allow_3d && !it.model ? (
+        <div className="rounded-2xl border border-dashed border-ink-600 px-4 py-3 text-sm" data-testid="3d-locked">
+          <span className="font-medium">🔒 3D model</span> <span className="text-muted">· a paid add-on (Pro plan). Photos already move on the menu. See Account to upgrade.</span>
+        </div>
+      ) : !show3d ? (
         <button onClick={() => setShow3d(true)} className="w-full rounded-2xl border border-dashed border-ink-600 px-4 py-3 text-left text-sm" data-testid="show-3d">
           <span className="font-medium">＋ 3D model</span> <span className="text-muted">· optional add-on for special dishes (turn around + see on table)</span>
         </button>
@@ -172,7 +176,7 @@ export function ItemForm({ item, isNew, onSave, onClose, onDelete }: { item: Dra
                 Remove
               </Button>
             )}
-            <Button kind="secondary" className="!px-4 text-sm" disabled={!!busy} onClick={() => modelInput.current?.click()} data-testid="add-model">
+            <Button kind="secondary" className="!px-4 text-sm" disabled={!!busy || !restaurant?.allow_3d} onClick={() => modelInput.current?.click()} data-testid="add-model">
               {busy === 'model' ? 'Checking…' : it.model ? 'Replace' : 'Upload'}
             </Button>
           </div>

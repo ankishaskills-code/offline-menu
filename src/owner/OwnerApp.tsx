@@ -2,13 +2,16 @@ import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Field, TextInput } from '../admin/ui'
 import { tableLink } from '../lib/cloud'
-import { SLUG_RE, createRestaurant, myRestaurants, sb, slugAvailable, slugFrom, type RestaurantRow } from './api'
+import { SLUG_RE, createRestaurant, isPlatformAdmin, myRestaurants, sb, slugAvailable, slugFrom, type RestaurantRow } from './api'
 import { emptyDraft, hasUnpublished, publishProblems } from './draft'
 import { ImportTab } from './ImportTab'
 import { MenuTab } from './MenuTab'
+import { AccountTab } from './AccountTab'
+import { STATE_COLOR, planStatus } from './plan'
 import { QrTab } from './QrTab'
 import { RestaurantTab } from './RestaurantTab'
 import { useOwner } from './store'
+import { SuperAdmin } from '../super/SuperAdmin'
 
 /** The restaurant owner's dashboard (SaaS): sign in, edit the menu, publish, print QR codes. */
 export function OwnerApp() {
@@ -27,7 +30,28 @@ export function OwnerApp() {
   if (session === undefined) return <Spinner />
   if (recovery && session) return <NewPassword onDone={() => setRecovery(false)} />
   if (!session) return <Login />
-  return <Restaurants key={session.user.id} email={session.user.email ?? ''} />
+  return <SignedIn key={session.user.id} email={session.user.email ?? ''} />
+}
+
+/** The platform owner gets Super Admin first; everyone else goes to their restaurants. */
+function SignedIn({ email }: { email: string }) {
+  const [admin, setAdmin] = useState<boolean | null>(null)
+  const [superMode, setSuperMode] = useState(true)
+  useEffect(() => {
+    void isPlatformAdmin().then(setAdmin)
+  }, [])
+  if (admin === null) return <Spinner />
+  if (admin && superMode) return <SuperAdmin onExit={() => setSuperMode(false)} />
+  return (
+    <>
+      {admin && (
+        <button onClick={() => setSuperMode(true)} className="fixed bottom-4 right-4 z-[70] rounded-full bg-cream px-4 py-2 text-sm font-semibold text-ink-950 shadow-xl" data-testid="open-super">
+          Super Admin
+        </button>
+      )}
+      <Restaurants email={email} />
+    </>
+  )
 }
 
 function Spinner() {
@@ -357,6 +381,7 @@ function Dashboard({ email, onSwitch }: { email: string; onSwitch?: () => void }
             </button>
           ))}
         </nav>
+        <PlanBanner onOpen={() => setTab('account')} />
       </header>
       {publishing?.stage === 'spins' && (
         <div className="mx-auto max-w-5xl px-4 pt-3 text-sm text-muted">
@@ -382,40 +407,21 @@ function Dashboard({ email, onSwitch }: { email: string; onSwitch?: () => void }
   )
 }
 
-function AccountTab({ email, onSwitch }: { email: string; onSwitch?: () => void }) {
-  const r = useOwner((s) => s.restaurant)!
-  const daysLeft = Math.max(0, Math.ceil((new Date(r.trial_ends_at).getTime() - Date.now()) / 86400000))
+/** A line under the header when the plan needs attention (trial ending, expired, paused). */
+function PlanBanner({ onOpen }: { onOpen: () => void }) {
+  const r = useOwner((s) => s.restaurant)
+  if (!r) return null
+  const st = planStatus(r)
+  const text =
+    st.state === 'paused' ? 'Your menu is paused: guests can’t see it.'
+    : st.state === 'expired' ? 'Your plan has ended. Pay to keep your menu online.'
+    : st.state === 'due_soon' ? `Your plan ends in ${st.days} day${st.days === 1 ? '' : 's'}.`
+    : st.state === 'trial' && st.days <= 3 ? `Free trial ends in ${st.days} day${st.days === 1 ? '' : 's'}.`
+    : ''
+  if (!text) return null
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl bg-ink-800 p-5">
-        <h2 className="text-lg font-semibold">Plan</h2>
-        <p className="mt-1 text-muted">
-          {r.plan === 'trial' ? (daysLeft > 0 ? `Free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Free trial ended.') : `${r.plan === 'pro' ? 'Pro' : 'Basic'} plan`}
-          {!r.is_active && ' Your menu is paused. Contact us to switch it back on.'}
-        </p>
-      </section>
-      <section className="rounded-2xl bg-ink-800 p-5">
-        <h2 className="text-lg font-semibold">Signed in</h2>
-        <p className="mt-1 break-all text-muted">{email}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {onSwitch && (
-            <Button kind="secondary" onClick={onSwitch}>
-              Switch restaurant
-            </Button>
-          )}
-          <Button
-            kind="secondary"
-            onClick={async () => {
-              await useOwner.getState().flush()
-              useOwner.getState().close()
-              await sb.auth.signOut()
-            }}
-            data-testid="sign-out"
-          >
-            Sign out
-          </Button>
-        </div>
-      </section>
-    </div>
+    <button onClick={onOpen} className="block w-full px-4 py-2 text-center text-sm font-semibold text-ink-950" style={{ background: STATE_COLOR[st.state] }} data-testid="plan-banner">
+      {text} <span className="underline">See plan</span>
+    </button>
   )
 }

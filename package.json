@@ -22,7 +22,8 @@
     "guest:demo": "node tools/build-guest-demo.mjs",
     "guest:build": "tsc -b && vite build --config vite.guest.config.ts",
     "test:guest": "vite build --config vite.guest.config.ts && node e2e/guest.mjs",
-    "test:owner": "vite build --config vite.guest.config.ts && node e2e/owner.mjs"
+    "test:owner": "vite build --config vite.guest.config.ts && node e2e/owner.mjs",
+    "test:super": "node e2e/super.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",

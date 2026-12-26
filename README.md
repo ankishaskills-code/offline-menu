@@ -20,7 +20,7 @@ Built with Capacitor, React, TypeScript, Three.js (from Phase 3) and SQLite.
 | SaaS 1. QR menu | Guests scan a QR code and open the 3D menu in their phone's browser (no app): turning dishes, 3D viewer, AR "See it on your table", EN/HI | ✅ Done |
 | SaaS 2. Dashboard | Restaurant login, menu editing on phone/laptop, Excel upload, publish, QR printing (Supabase) | ✅ Done |
 | SaaS 3. Ordering | Dropped: the QR menu replaces the printed menu only; guests order with the waiter as usual | — |
-| SaaS 4. Super Admin | Restaurants list, plans, payments (manual, Razorpay later) | Next |
+| SaaS 4. Super Admin | Restaurants list, plans, payments (manual, Razorpay later) | ✅ Done |
 | 8.1 Fix | App no longer fails to start ("UNIQUE constraint failed: categories.id") when updating from 1.0.0; importing or restoring a menu over an existing one works on the tablet | ✅ Done (1.1.1) |
 
 ## QR menu (SaaS web app)
@@ -79,9 +79,35 @@ storage bucket `menu`; the setup is in [supabase/migrations](supabase/migrations
 security lets each owner read and change only their own restaurants, menus and files; anyone can
 read published files. The project URL and publishable key in `src/lib/cloud.ts` are public by design.
 
+## Super Admin (platform owner)
+
+The platform owner signs in at the same `<site>/admin/` and gets the Super Admin screen first
+(code: `src/super/`). Who is a platform admin is set in the database, by hand:
+`insert into public.platform_admins values ('<user id>');`
+
+- **Restaurants:** every restaurant with owner email, status (Free trial / Paid / Renew soon /
+  Expired / Paused), paid-until date, dishes, last publish and total paid; search and filters;
+  counts and this month's income on top.
+- **Record payment:** plan, amount (filled from the plan), UPI / cash / bank, transaction ID.
+  The paid period starts when the current one ends; a plan with 3D turns the 3D add-on on.
+  A payment entered by mistake can be deleted (the paid-until date goes back).
+- **Pause / Resume:** pausing moves the published menu aside (guests see "not available") and
+  stops the owner publishing; resume puts the same menu back at once. Nothing pauses by itself
+  when a plan ends: the owner sees a reminder, the admin decides.
+- **3D add-on** switch per restaurant (new restaurants start without it; the cloud refuses
+  3D uploads without it), **Trial +7 days**.
+- **Plans & UPI:** plans and prices (name, price, 1/3/6/12 months, includes 3D, offered or not),
+  and the UPI ID, name and WhatsApp number owners pay to.
+
+Owners see their plan in **Account**: status and end date, a banner when it ends soon or ended,
+plans to choose, a UPI QR with the amount filled in (plus "Open UPI app"), a WhatsApp button to
+send the payment screenshot, and their payment history.
+
 ```bash
 # Dashboard test against the real project (a confirmed test owner account is needed)
-E2E_OWNER_EMAIL=… E2E_OWNER_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:owner
+E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:owner
+# Super Admin test (test owner + test admin account)
+E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:super
 ```
 
 ## How offline works

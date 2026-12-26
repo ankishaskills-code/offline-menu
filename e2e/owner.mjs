@@ -3,7 +3,7 @@
 // quick price and "sold out" changes → logo → Publish (turning 3D picture made in the browser) →
 // QR codes → the guest's phone shows the published menu. Everything it made is deleted at the end.
 // Needs a confirmed test owner account:
-//   E2E_OWNER_EMAIL=… E2E_OWNER_PASSWORD=… NODE_USE_ENV_PROXY=1 node e2e/owner.mjs
+//   E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 node e2e/owner.mjs
 // (build first: npm run guest:build)
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
@@ -16,6 +16,10 @@ const { chromium, devices } = createRequire(import.meta.url)(process.env.PLAYWRI
 const EMAIL = process.env.E2E_OWNER_EMAIL ?? 'e2e-owner@menu3d.test'
 const PASSWORD = process.env.E2E_OWNER_PASSWORD
 if (!PASSWORD) throw new Error('Set E2E_OWNER_PASSWORD')
+// The 3D add-on is switched on by the platform admin (test admin account)
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@menu3d.test'
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD
+if (!ADMIN_PASSWORD) throw new Error('Set E2E_ADMIN_PASSWORD')
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? 'https://ldzwggxrpjraiovwupgf.supabase.co'
 const SUPABASE_KEY = process.env.VITE_SUPABASE_KEY ?? 'sb_publishable_9BRhT8thqr5VcXWJKFj1pw__sunF2z4'
 
@@ -99,6 +103,18 @@ try {
   await tid('new-create').click()
   await tid('menu-empty').waitFor({ timeout: 15000 })
   if ((await tid('dash-name').textContent()) !== 'E2E Test Dhaba') fail('dashboard name')
+
+  // 2b. 3D is an add-on: the platform admin switches it on for this restaurant
+  {
+    const admin = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } })
+    const { error: e1 } = await admin.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD })
+    if (e1) throw new Error(`admin sign-in: ${e1.message}`)
+    const { data: rows } = await sb.from('restaurants').select('id').eq('slug', slug).single()
+    const { error: e2 } = await admin.rpc('admin_update_restaurant', { p_restaurant: rows.id, p_patch: { allow_3d: true } })
+    if (e2) throw new Error(`3D add-on: ${e2.message}`)
+    await page.reload()
+    await tid('menu-empty').waitFor({ timeout: 15000 })
+  }
 
   // 3. Category + dish with photo and 3D model
   await tid('add-first-category').click()

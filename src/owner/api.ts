@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { ModelConfig } from '../data/types'
 import { BUCKET, SUPABASE_KEY, SUPABASE_URL, publicFileUrl, publishedMenuPath } from '../lib/cloud'
 import { MAX_PHOTO_BYTES, MediaError, WARN_TRIANGLES, checkModelBytes, decode, resize, sniffPhoto } from '../lib/mediaCheck'
+import type { Payment, Plan, PlatformSettings } from './plan'
 import { draftSig, readDraft, spinKey, staleSpins, toPublishedFile, type Draft } from './draft'
 
 /** Talks to the cloud: sign-in, restaurants, the saved menu, files and publishing. */
@@ -13,10 +14,14 @@ export interface RestaurantRow {
   id: string
   slug: string
   name: string
-  plan: 'trial' | 'basic' | 'pro'
+  /** 'trial' or a plan id */
+  plan: string
   is_active: boolean
   trial_ends_at: string
   published_at: string | null
+  paid_until: string | null
+  allow_3d: boolean
+  paused_reason: string
   created_at: string
 }
 
@@ -25,7 +30,9 @@ const fail = (what: string, err: { message: string } | null) => {
 }
 
 export async function myRestaurants(): Promise<RestaurantRow[]> {
-  const { data, error } = await sb.from('restaurants').select('*').order('created_at')
+  // Only the signed-in owner's own (a platform admin can read every restaurant)
+  const { data: s } = await sb.auth.getSession()
+  const { data, error } = await sb.from('restaurants').select('*').eq('owner_id', s.session?.user.id ?? '').order('created_at')
   fail('Could not load your restaurants', error)
   return (data ?? []) as RestaurantRow[]
 }
@@ -222,4 +229,36 @@ export async function publish(r: RestaurantRow, draft: Draft, onStep: (s: Publis
   const { error } = await sb.from('restaurants').update({ published_at: now }).eq('id', r.id)
   fail('Published, but could not record the time', error)
   return next
+}
+
+/* ---------------- Plan and payments (owner side) ---------------- */
+
+export async function loadPlans(): Promise<Plan[]> {
+  const { data, error } = await sb.from('plans').select('*').eq('is_active', true).order('sort')
+  fail('Could not load plans', error)
+  return (data ?? []) as Plan[]
+}
+
+export async function loadPayments(restaurantId: string): Promise<Payment[]> {
+  const { data, error } = await sb.from('payments').select('*').eq('restaurant_id', restaurantId).order('created_at', { ascending: false })
+  fail('Could not load payments', error)
+  return (data ?? []) as Payment[]
+}
+
+export async function loadPlatformSettings(): Promise<PlatformSettings> {
+  const { data, error } = await sb.from('platform_settings').select('upi_id, payee_name, whatsapp').eq('id', 1).maybeSingle()
+  fail('Could not load payment details', error)
+  return (data ?? { upi_id: '', payee_name: '', whatsapp: '' }) as PlatformSettings
+}
+
+/** Fresh plan fields of one restaurant (after the platform admin changed them). */
+export async function reloadRestaurant(id: string): Promise<RestaurantRow> {
+  const { data, error } = await sb.from('restaurants').select('*').eq('id', id).single()
+  fail('Could not load the restaurant', error)
+  return data as RestaurantRow
+}
+
+export async function isPlatformAdmin(): Promise<boolean> {
+  const { data, error } = await sb.rpc('is_platform_admin')
+  return !error && data === true
 }
