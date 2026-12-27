@@ -1,0 +1,10 @@
+# Security headers for Cloudflare Pages (read at launch; GitHub Pages ignores this file).
+# The page's own Content-Security-Policy (added at build) limits scripts and files; this one
+# also stops other sites from showing our pages inside theirs.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

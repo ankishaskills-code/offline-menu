@@ -24,13 +24,22 @@ describe('QR menu file', () => {
     expect(settings['ordering.enabled']).toBe(false)
   })
 
-  it('keeps full https links as they are and hides inactive dishes', () => {
+  it('loads files only from where the menu came from, and hides inactive dishes', () => {
     const data = structuredClone(DEMO_MENU)
-    data.items[0].model = 'https://cdn.example.com/x.glb'
+    const own = new URL('/storage/x.glb', FILE_URL).href
+    data.items[0].model = own
+    data.items[2].model = 'https://evil.example.com/x.glb'
+    data.items[2].images = ['javascript:alert(1)', 'https://evil.example.com/a.jpg', 'data:image/svg+xml,<svg/>']
     data.items[1].isActive = false
-    const { menu } = toGuestMenu(makeGuestFile(data), FILE_URL)
+    const file = makeGuestFile(data, { spins: { [data.items[3].id]: 'https://evil.example.com/s.webp' } })
+    const { menu, spins } = toGuestMenu(file, FILE_URL)
     expect(menu.items).toHaveLength(20)
-    expect(menu.assets['https://cdn.example.com/x.glb']).toBeTruthy()
+    expect(menu.assets[own]).toBeTruthy()
+    const evil = menu.items.find((i) => i.id === data.items[2].id)!
+    expect(evil.modelAssetId).toBeNull()
+    expect(evil.imageAssetIds).toEqual([])
+    expect(Object.keys(menu.assets).some((u) => !u.startsWith(new URL(FILE_URL).origin))).toBe(false)
+    expect(spins[data.items[3].id]).toBeUndefined()
   })
 
   it('refuses a file in another format', () => {

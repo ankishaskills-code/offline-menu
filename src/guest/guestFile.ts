@@ -56,13 +56,24 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
   const file = GuestFileSchema.parse(input)
   const data = file.menu
   const assets: Record<string, Asset> = {}
-  const abs = (path: string) => new URL(path, fileUrl).href
+  // Photos, models and turning sheets may only come from where the menu itself came from (our
+  // storage) or this site: a link to anywhere else in a menu file is ignored, never loaded
+  const allowed = new Set([new URL(fileUrl).origin, typeof location === 'undefined' ? '' : location.origin])
+  const safe = (path: string): string | null => {
+    try {
+      const u = new URL(path, fileUrl)
+      return (u.protocol === 'https:' || u.protocol === 'http:') && allowed.has(u.origin) ? u.href : null
+    } catch {
+      return null
+    }
+  }
   const asset = (path: string | undefined, kind: Asset['kind']): string | null => {
     if (!path) return null
-    const url = abs(path)
+    const url = safe(path)
+    if (!url) return null
     if (!assets[url]) {
       const small = file.thumbs[path]
-      const thumbUrl = small ? abs(small) : null
+      const thumbUrl = small ? safe(small) : null
       if (thumbUrl) assets[thumbUrl] = { id: thumbUrl, kind: 'thumb', storage: 'bundled', relPath: thumbUrl, mime: mimeOf(small), sizeBytes: 0, thumbAssetId: null }
       assets[url] = { id: url, kind, storage: 'bundled', relPath: url, mime: mimeOf(path), sizeBytes: 0, thumbAssetId: thumbUrl }
     }
@@ -140,7 +151,10 @@ export function toGuestMenu(input: unknown, fileUrl: string): GuestMenu {
   }
 
   const spins: Record<string, string> = {}
-  for (const [id, p] of Object.entries(file.spins)) spins[id] = abs(p)
+  for (const [id, p] of Object.entries(file.spins)) {
+    const url = safe(p)
+    if (url) spins[id] = url
+  }
   return { menu, settings, spins }
 }
 

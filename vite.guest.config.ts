@@ -15,6 +15,36 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 const base = process.env.GUEST_BASE ?? '/'
 
 /**
+ * Content Security Policy for the built guest menu and dashboard: the browser runs only our own
+ * scripts and loads files only from this site and our cloud storage, so even if someone slipped
+ * something into a menu it could not run or pull code from elsewhere. Build only (the dev server
+ * needs inline scripts for hot reload). VITE_MEDIA_ORIGIN adds a photo host (e.g. R2 at launch).
+ */
+function contentSecurityPolicy(): Plugin {
+  const cloud = new URL(process.env.VITE_SUPABASE_URL || 'https://ldzwggxrpjraiovwupgf.supabase.co').origin
+  const media = process.env.VITE_MEDIA_ORIGIN ? ` ${new URL(process.env.VITE_MEDIA_ORIGIN).origin}` : ''
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${cloud}${media}`,
+    "font-src 'self' data:",
+    `connect-src 'self' data: blob: ${cloud}${media}`,
+    "worker-src 'self' blob:",
+    "media-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    'upgrade-insecure-requests',
+  ].join('; ')
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }],
+  }
+}
+
+/**
  * The demo dishes' photos and 3D models live in public/demo (shared with the tablet app).
  * Serve and copy them for the web build too, without putting the web-only files
  * (guest/public: published menu.json + turning sheets) into the tablet APK.
@@ -46,7 +76,7 @@ export default defineConfig({
   root: `${root}guest`,
   publicDir: `${root}guest/public`,
   base,
-  plugins: [react(), sharedDemoFiles()],
+  plugins: [react(), sharedDemoFiles(), contentSecurityPolicy()],
   resolve: { alias: { '/src': `${root}src` } },
   server: { port: 5174, fs: { allow: [root] } },
   build: {

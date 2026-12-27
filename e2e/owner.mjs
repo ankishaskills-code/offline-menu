@@ -76,6 +76,7 @@ try {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-IN' })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => /Content Security Policy|Refused to/i.test(m.text()) && errors.push(`CSP blocked: ${m.text()}`))
   const tid = (id) => page.getByTestId(id)
 
   // A photo file to upload (a screenshot is a real PNG)
@@ -243,6 +244,7 @@ try {
   // 11. A guest scans the QR code
   const guest = await ctx.newPage()
   guest.on('pageerror', (e) => errors.push(`guest: ${e.message}`))
+  guest.on('console', (m) => /Content Security Policy|Refused to/i.test(m.text()) && errors.push(`guest: CSP blocked: ${m.text()}`))
   await guest.goto(`${base}/?r=${slug}&t=3`)
   await guest.getByTestId('guest-menu').waitFor({ timeout: 20000 })
   const body = await guest.locator('body').innerText()

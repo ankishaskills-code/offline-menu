@@ -79,6 +79,11 @@ QR menu (`npm run guest:build` → `dist-guest/admin/`). Code: `src/owner/`.
   off by itself in India time (no publishing each week). Guests see a "Today's offers" strip, the old
   price crossed out and a badge; an optional teaser shows "Every Sunday: ₹199" on other days.
   Offers live in the menu draft (`menu.offers`), so no database change (`src/lib/offers.ts`).
+- **Security:** the built guest page and dashboard carry a Content-Security-Policy (added by
+  `vite.guest.config.ts`): only our own scripts run, and files load only from this site and our
+  storage, so an injected script, tracker or data-stealing request is refused by the browser.
+  A menu file's photo / model links are used only if they point to where the menu came from.
+  Dish text is shown as text (never HTML); storage accepts only images, .glb and JSON up to 15 MB.
 - **Language:** the QR menu always opens in English; Hindi only when the guest taps हि.
 - **Hindi names written for you:** typing "Butter Chicken" fills the Hindi name with "बटर चिकन"
   (menu-style spelling, not a translation) for dishes, varieties and categories, and on Excel
@@ -144,7 +149,9 @@ Until launch the site runs on GitHub Pages and the free Supabase project. At lau
    limits → emails per hour (default 30) to 100–200. Optional: Cloudflare Email Routing for
    `hello@<domain>` to Gmail.
 5. **Photos and menus on Cloudflare R2** (custom domain such as `files.<domain>`), so phone
-   traffic does not count against Supabase.
+   traffic does not count against Supabase. Build with `VITE_MEDIA_ORIGIN=https://files.<domain>`
+   so the page's security policy allows it, and serve menu.json from the same host (the guest
+   page loads photos only from where the menu came from).
 6. **Supabase Auth:** turn on leaked password protection.
 7. **Keep Supabase awake:** a scheduled GitHub Action that calls the project once a day, so the
    free project is never paused after a week without use.
@@ -152,6 +159,12 @@ Until launch the site runs on GitHub Pages and the free Supabase project. At lau
    Supabase every 5 minutes, alerting the owner by email / phone.
 9. **Owner guide line:** keep a printed menu at the counter (Excel upload tab → "Download my
    menu") in case the internet is down.
+10. **Accounts:** two-step login (2FA) on GitHub, Supabase, Cloudflare and the domain registrar;
+    registrar lock on the domain. Whoever controls these controls the site.
+11. **Security headers:** Cloudflare Pages reads `guest/public/_headers` (no framing by other
+    sites, HSTS, nosniff). Check them once live (e.g. securityheaders.com).
+12. **QR cards:** laminated or in acrylic stands, with the line "Our menu opens only on
+    <domain>", so a stuck-on fake QR code is easy to spot.
 
 ## How offline works
 
