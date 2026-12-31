@@ -137,7 +137,12 @@ E2E_OWNER_PASSWORD=… E2E_ADMIN_PASSWORD=… NODE_USE_ENV_PROXY=1 npm run test:
 
 ## Launch checklist (SaaS 5)
 
-Until launch the site runs on GitHub Pages and the free Supabase project. At launch:
+Until launch the site runs on GitHub Pages (branch `gh-pages`) at the test address
+https://test.ankisha.in (DNS: A record `test` → 185.199.108.153, DNS only) with the free Supabase
+project. To deploy there: `GUEST_BASE=/ npx vite build --config vite.guest.config.ts`, copy
+`dist-guest/index.html` to `404.html`, add `.nojekyll` and a `CNAME` file containing
+`test.ankisha.in`, then replace the `gh-pages` branch contents. Do not print QR codes from the
+test address. At launch:
 
 1. **Domain:** buy one (e.g. from Cloudflare Registrar). Print QR codes only after this, since
    the link inside a QR code cannot change.
